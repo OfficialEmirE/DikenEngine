@@ -6,12 +6,17 @@ import java.lang.reflect.*;
 import java.util.*;
 
 import javax.swing.DefaultListCellRenderer;
+import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JList;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTextPane;
+import javax.swing.JTree;
 import javax.swing.ListSelectionModel;
+import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.DefaultTreeCellRenderer;
+import javax.swing.tree.TreePath;
 
 import me.ramazanenescik04.diken.game.InstanceList;
 import me.ramazanenescik04.diken.game.Node;
@@ -27,7 +32,7 @@ import me.ramazanenescik04.diken.scripting.LuaInit;
 public class ObjectBrowserPanel extends BaseEditor {
 	private static final long serialVersionUID = 1L;
 	private final JList<Class<?>> classList;
-    private final JList<Object> memberList; // Method veya Field
+	private final JTree memberList;
     private final JTextPane docPane;
     private boolean showUnlisted = true;
 
@@ -39,7 +44,7 @@ public class ObjectBrowserPanel extends BaseEditor {
         classList = new JList<>();
         classList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         classList.setCellRenderer(new DefaultListCellRenderer() {
-            @SuppressWarnings("unchecked")
+			@SuppressWarnings("unchecked")
 			@Override
             public Component getListCellRendererComponent(JList<?> list, Object value,
                     int index, boolean isSelected, boolean hasFocus) {
@@ -50,18 +55,7 @@ public class ObjectBrowserPanel extends BaseEditor {
                 if (clazz.isEnum()) {
                     setIcon(getEditorIcon(0, 2));
                 } else if (Node.class.isAssignableFrom(clazz)) {
-                	Node node = null;
-                    try {
-						node = (Node) clazz.getDeclaredConstructor().newInstance();
-					} catch (Exception e) {
-						node = InstanceList.getRegisteredNode((Class<? extends Node>) clazz);
-					} finally {
-						if (node == null) {
-							setIcon(getEditorIcon(12, 3));
-						} else {
-							setIcon(new ImageIcon(node.getNodeSettings().getLast().getKey().getImage().toImage()));
-						}
-					}
+                	setIcon(getNodeIcon((Class<? extends Node>) clazz));
                 } else {
                 	setIcon(getEditorIcon(8, 1));
                 }
@@ -69,19 +63,37 @@ public class ObjectBrowserPanel extends BaseEditor {
             }
         });
 
-        // Sağ üst: Member listesi
-        memberList = new JList<>();
-        memberList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        memberList.setCellRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value,
-                    int index, boolean isSelected, boolean hasFocus) {
-                super.getListCellRendererComponent(list, value, index, isSelected, hasFocus);
-                
-                if (value instanceof Method m) {
-                    setText(m.getName());
-                    setIcon(getEditorIcon(9, 3));
-                } else if (value instanceof Field f) {
+        memberList = new JTree(new DefaultMutableTreeNode("Objects"));
+        memberList.setRootVisible(false);
+        memberList.setShowsRootHandles(true);
+
+        memberList.setCellRenderer(new DefaultTreeCellRenderer() {
+            @SuppressWarnings("unchecked")
+			@Override
+            public Component getTreeCellRendererComponent(
+                    JTree tree, Object value, boolean selected,
+                    boolean expanded, boolean leaf, int row, boolean focus) {
+
+                super.getTreeCellRendererComponent(
+                        tree, value, selected, expanded, leaf, row, focus);
+
+                DefaultMutableTreeNode node = (DefaultMutableTreeNode) value;
+                Object object = node.getUserObject();
+
+                if (object instanceof Class<?> clazz) {
+                    setText(clazz.getSimpleName());
+                    
+                    if (Node.class.isAssignableFrom(clazz)) {
+                    	setIcon(getNodeIcon((Class<? extends Node>) clazz));
+                    } else {
+                    	setIcon(getEditorIcon(8, 1));
+                    }
+                } else if (object instanceof Method m) {
+                	setText(m.getName() +
+                            (isOverridden(m) ? " (Override)" : ""));
+                    setIcon((isOverridden(m) ? getEditorIcon(10, 3) : getEditorIcon(9, 3)));
+
+                } else if (object instanceof Field f) {
                     if (f.getType() == Event.class) {
                         setText(f.getName());
                         setIcon(getEditorIcon(8, 2));
@@ -89,12 +101,33 @@ public class ObjectBrowserPanel extends BaseEditor {
                         setText(f.getName());
                         setIcon(getEditorIcon(8, 3));
                     }
-                } else if (value instanceof Enum<?> e) {
-                	setText(e.name());
-                	setIcon(getEditorIcon(0, 2));
                 }
-                
+
                 return this;
+            }
+            
+            private boolean isOverridden(Method method) {
+                Class<?> current = method.getDeclaringClass().getSuperclass();
+
+                while (current != null && current != Object.class) {
+                    try {
+                        Method parent = current.getDeclaredMethod(
+                            method.getName(),
+                            method.getParameterTypes()
+                        );
+
+                        int modifiers = parent.getModifiers();
+
+                        return !Modifier.isPrivate(modifiers)
+                                && !Modifier.isStatic(modifiers)
+                                && !Modifier.isStatic(method.getModifiers());
+
+                    } catch (NoSuchMethodException ignored) {
+                        current = current.getSuperclass();
+                    }
+                }
+
+                return false;
             }
         });
 
@@ -121,9 +154,7 @@ public class ObjectBrowserPanel extends BaseEditor {
         classList.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) onClassSelected();
         });
-        memberList.addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) onMemberSelected();
-        });
+        memberList.addTreeSelectionListener(_ -> onMemberSelected());
 
         // Class listesini doldur
         loadClasses();
@@ -154,6 +185,7 @@ public class ObjectBrowserPanel extends BaseEditor {
         result.add(UIService.class);
         result.add(InputService.class);
         result.add(RunService.class);
+        result.add(Debris.class);
         
         // Enumlar ve Yardımcı Sınıflar
         result.addAll(LuaInit.initClasses().values());
@@ -166,32 +198,94 @@ public class ObjectBrowserPanel extends BaseEditor {
         Class<?> clazz = classList.getSelectedValue();
         if (clazz == null) return;
 
-        List<Object> members = new ArrayList<>();
+        DefaultMutableTreeNode root =
+                new DefaultMutableTreeNode("Objects");
+
+        // Sınıf hiyerarşisini oluştur (seçilen sınıftan temel sınıfa)
+        List<Class<?>> hierarchy = new ArrayList<>();
+
+        Class<?> current = clazz;
+        while (current != null && current != Object.class) {
+            hierarchy.add(current);
+            current = current.getSuperclass();
+        }
+
+        // Her sınıf için ayrı grup oluştur
+        Map<Class<?>, DefaultMutableTreeNode> groups = new LinkedHashMap<>();
+
+        for (Class<?> type : hierarchy) {
+            DefaultMutableTreeNode group =
+                    new DefaultMutableTreeNode(type);
+
+            groups.put(type, group);
+            root.add(group);
+        }
 
         if (clazz.isEnum()) {
+            DefaultMutableTreeNode group = groups.get(clazz);
+
             for (Object constant : clazz.getEnumConstants()) {
-                members.add(constant);
+                group.add(new DefaultMutableTreeNode(constant));
             }
         } else {
+            // Field'ları tanımlandıkları sınıfa yerleştir
             for (Field f : clazz.getFields()) {
-                if (f.isAnnotationPresent(LuaDoc.class) || f.getType() == Event.class || showUnlisted) {
-                    members.add(f);
+                if (!f.isAnnotationPresent(LuaDoc.class)
+                        && f.getType() != Event.class && !showUnlisted) {
+                    continue;
+                }
+
+                DefaultMutableTreeNode group = groups.get(f.getDeclaringClass());
+
+                if (group != null) {
+                    group.add(new DefaultMutableTreeNode(f));
                 }
             }
+
+            // Methodları tanımlandıkları sınıfa yerleştir
             for (Method m : clazz.getMethods()) {
-                if (m.isAnnotationPresent(LuaDoc.class) || showUnlisted) {
-                    members.add(m);
+                if (!m.isAnnotationPresent(LuaDoc.class) && !showUnlisted) {
+                    continue;
+                }
+
+                DefaultMutableTreeNode group = groups.get(m.getDeclaringClass());
+
+                if (group != null) {
+                    group.add(new DefaultMutableTreeNode(m));
                 }
             }
         }
 
-        memberList.setListData(members.toArray());
+        memberList.setModel(new javax.swing.tree.DefaultTreeModel(root));
+
+        // Bütün sınıfları genişlet
+        for (int i = 0; i < memberList.getRowCount(); i++) {
+            memberList.expandRow(i);
+        }
+
         docPane.setText("");
     }
 
     private void onMemberSelected() {
-        Object selected = memberList.getSelectedValue();
+    	TreePath path = memberList.getSelectionPath();
+        if (path == null) return;
+
+        DefaultMutableTreeNode node =
+                (DefaultMutableTreeNode) path.getLastPathComponent();
+
+        Object selected = node.getUserObject();
+
         if (selected == null) return;
+        
+        if (selected instanceof Class<?>) {
+            docPane.setText("");
+            return;
+        }
+
+        if (selected instanceof Enum<?>) {
+            memberList.clearSelection();
+            return;
+        }
 
         StringBuilder html = new StringBuilder("<html><body style='font-family:monospace; padding:8px'>");
 
@@ -275,5 +369,20 @@ public class ObjectBrowserPanel extends BaseEditor {
 		}
 		
 		return null;
+	}
+    
+	private static Icon getNodeIcon(Class<? extends Node> clazz) {
+		Node node = null;
+        try {
+			node = (Node) clazz.getDeclaredConstructor().newInstance();
+		} catch (Exception e) {
+			node = InstanceList.getRegisteredNode(clazz);
+		}
+        
+        if (node == null) {
+			return (getEditorIcon(12, 3));
+		} else {
+			return (new ImageIcon(node.getNodeSettings().getLast().getKey().getImage().toImage()));
+		}
 	}
 }

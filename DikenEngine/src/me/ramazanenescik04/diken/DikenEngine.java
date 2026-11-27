@@ -49,8 +49,8 @@ import me.ramazanenescik04.diken.tools.Utils;
  * Represents the `DikenEngine` type within the DikenEngine `core` package.
  */
 public final class DikenEngine implements Runnable, IInputListener {
-	public static final String VERSION = "3.4.1";
-	public static final int protocolVersion = 341;
+	public static final String VERSION = "4.0.0";
+	public static final int protocolVersion = 400;
 
 	private static DikenEngine instance;
 
