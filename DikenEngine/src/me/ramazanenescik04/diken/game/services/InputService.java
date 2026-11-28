@@ -83,6 +83,12 @@ public class InputService extends Service {
 		return engine.input.getMousePosition();
 	}
 	
+	public Point getMouseWorldPosition() {
+		var mousePos = this.getMousePosition();
+		var floatPos = this.world.screenToWorld(mousePos.x, mousePos.y);
+		return new Point((int)floatPos.x, (int)floatPos.y);
+	}
+	
 	public boolean isTextTypeMode() {
 		return textTypeMode;
 	}
