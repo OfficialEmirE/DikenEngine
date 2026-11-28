@@ -132,8 +132,13 @@ public abstract class Instance extends Node {
         return this.y;
     }
 
+    /** Returns the world-space Y coordinate used to sort this instance by depth. */
+    public int getGlobalDepthY() {
+        return getGlobalY() + (aabb != null ? aabb.getY() + aabb.getHeight() : 0);
+    }
+
     @Override
-    public int getRenderX() {
+    public int getRenderX() {    	
         return getGlobalX();
     }
 

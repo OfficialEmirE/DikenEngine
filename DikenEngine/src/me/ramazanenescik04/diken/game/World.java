@@ -32,6 +32,7 @@ import me.ramazanenescik04.diken.game.services.Debris;
 import me.ramazanenescik04.diken.game.services.Game;
 import me.ramazanenescik04.diken.game.services.InputService;
 import me.ramazanenescik04.diken.game.services.Lighting;
+import me.ramazanenescik04.diken.game.services.NetworkManager;
 import me.ramazanenescik04.diken.game.services.PlayerService;
 import me.ramazanenescik04.diken.game.services.RunService;
 import me.ramazanenescik04.diken.game.services.Service;
@@ -80,6 +81,9 @@ public class World implements Cloneable {
     		initServices(this.root);
     	} else {
     		this.root = rootNode;
+            if (this.root.findFirstChildOfClass(NetworkManager.class) == null) {
+                this.root.addChild(new NetworkManager());
+            }
     	}
     }
     
@@ -104,6 +108,7 @@ public class World implements Cloneable {
     	root.addChild(new Debris());
     	root.addChild(new InputService());
     	root.addChild(new RunService(this));
+	root.addChild(new NetworkManager());
     }
     
     // --- Node Yönetimi ---
@@ -138,7 +143,15 @@ public class World implements Cloneable {
     public List<Service> getServices() {
 		return root.findByClass(Service.class);
 	}
-    
+
+	/**
+	 * Eklenmiş olan NetworkManager servisini döndürür. Multiplayer işlemleri
+	 * için başlangıç noktasıdır.
+	 */
+	public NetworkManager getNetworkManager() {
+		return root.findFirstChildOfClass(NetworkManager.class);
+	}
+
     public List<Node> getAllNodes() {
         List<Node> nodes = new ArrayList<>();
         collectNodes(root, nodes);

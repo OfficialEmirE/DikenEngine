@@ -1,6 +1,7 @@
 package me.ramazanenescik04.diken.game.services;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import me.ramazanenescik04.diken.game.Instance;
@@ -23,7 +24,24 @@ public class Workspace extends Service {
 	public void draw(Bitmap sceneBitmap, Hitbox viewport) {
 		OnPreRender.FireEvent();
 
-        super.draw(sceneBitmap, viewport);
+		// Scene instances use their world Y position as their default depth.
+		// Z Index remains the tie-breaker for objects on the same row.
+		List<Node> sortedChildren = new ArrayList<>(getChildren());
+		sortedChildren.sort((first, second) -> {
+			if (first instanceof Instance firstInstance && second instanceof Instance secondInstance) {
+				int yOrder = Integer.compare(getDepthY(firstInstance), getDepthY(secondInstance));
+				return yOrder != 0 ? yOrder : Integer.compare(first.getZIndex(), second.getZIndex());
+			}
+			return Comparator.comparingInt(Node::getZIndex).compare(first, second);
+		});
+		for (Node child : sortedChildren) {
+			child.draw(sceneBitmap, viewport);
+		}
+		OnPostRender.FireEvent();
+	}
+
+	private int getDepthY(Instance instance) {
+		return instance.getGlobalDepthY();
 	}
 	
 	@Override
