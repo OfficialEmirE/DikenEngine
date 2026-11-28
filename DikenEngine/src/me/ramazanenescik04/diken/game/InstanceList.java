@@ -100,7 +100,7 @@ public final class InstanceList {
 	        return new CategoryKey(15, 1, "studio.windows.basicObjects.gui");
 	    } else if (nPackage.contains(".scripting")) {
 	        return new CategoryKey(12, 1, "studio.windows.basicObjects.script");
-	    } else if (nPackage.contains(".game.event")) {
+	    } else if (nPackage.contains(".game.event") || nPackage.contains(".game.network")) {
 	        return new CategoryKey(8, 2, "studio.windows.basicObjects.event");
 	    }
 	    return new CategoryKey(12, 3, "studio.windows.basicObjects.other");
