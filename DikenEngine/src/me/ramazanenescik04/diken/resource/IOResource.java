@@ -1,14 +1,11 @@
 package me.ramazanenescik04.diken.resource;
 
-import java.awt.image.BufferedImage;
 import java.io.DataInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.util.Objects;
-
-import javax.imageio.ImageIO;
 
 import me.ramazanenescik04.diken.DikenEngine;
 import me.ramazanenescik04.diken.game.Animation;
@@ -25,9 +22,7 @@ public class IOResource {
 		Objects.requireNonNull(_enum, "EnumResource cannot be null");
 		try {
 			if (_enum == EnumResource.IMAGE) {
-				BufferedImage img = ImageIO.read(stream);
-
-				return Bitmap.toBitmap(img);
+				return Bitmap.fromBytes(stream.readAllBytes());
 			} else if (_enum == EnumResource.SOUND) {
 				return SoundResource.fromWav(stream, java.util.UUID.randomUUID().toString());
 			} else if (_enum == EnumResource.CURSOR) {

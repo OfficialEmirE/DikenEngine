@@ -1,7 +1,5 @@
 package me.ramazanenescik04.diken.scripting;
 
-import java.awt.Point;
-import java.awt.event.*;
 import java.util.*;
 
 import org.luaj.vm2.Globals;
@@ -19,8 +17,11 @@ import me.ramazanenescik04.diken.game.nodes.Part;
 import me.ramazanenescik04.diken.gui.UDim2;
 import me.ramazanenescik04.diken.gui.component.Panel;
 import me.ramazanenescik04.diken.gui.component.Text;
-import me.ramazanenescik04.diken.input.InputHandler;
+import me.ramazanenescik04.diken.input.InputDevice;
+import me.ramazanenescik04.diken.input.InputAction;
+import me.ramazanenescik04.diken.input.KeyCode;
 import me.ramazanenescik04.diken.resource.EnumResource;
+import me.ramazanenescik04.diken.tools.Point2i;
 
 import static org.luaj.vm2.lib.jse.CoerceJavaToLua.*;
 
@@ -29,11 +30,11 @@ public class LuaInit {
 	public static Map<String, Class<?>> initClasses() {
 		Map<String, Class<?>> enumList = new HashMap<>();
 		enumList.put("UDim2", UDim2.class);
-		enumList.put("KeyEvent", KeyEvent.class);
-		enumList.put("MouseEvent", MouseEvent.class);
+		enumList.put("KeyEvent", KeyCode.class);
+		enumList.put("MouseEvent", InputAction.class);
 		enumList.put("NodeResource", NodeResource.class);
-		enumList.put("InputHandeler", InputHandler.class);
-		enumList.put("Point", Point.class);
+		enumList.put("InputHandeler", InputDevice.class);
+		enumList.put("Point", Point2i.class);
 		enumList.put("Event", Event.class);
 		enumList.put("Signal", Signal.class);
 		

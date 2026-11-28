@@ -66,7 +66,7 @@ public class Hitbox implements java.io.Serializable, IHitbox {
 			return false;
 		} else if (obj instanceof Hitbox h) {
 			return (h.x == x && h.y == y &&  h.width == width && h.height == height);
-		} else if (obj instanceof java.awt.Point p) {
+		} else if (obj instanceof me.ramazanenescik04.diken.tools.Point2i p) {
 			return this.contains(p.x, p.y);
 		}
 		return false;

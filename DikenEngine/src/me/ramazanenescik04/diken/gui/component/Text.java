@@ -1,6 +1,5 @@
 package me.ramazanenescik04.diken.gui.component;
 
-import java.awt.Point;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -19,6 +18,7 @@ import me.ramazanenescik04.diken.resource.ArrayBitmap;
 import me.ramazanenescik04.diken.resource.Bitmap;
 import me.ramazanenescik04.diken.resource.EnumResource;
 import me.ramazanenescik04.diken.resource.ResourceLocator;
+import me.ramazanenescik04.diken.tools.Point2i;
 
 /**
  * Represents the `Text` type within the DikenEngine `gui.compoment` package.
@@ -109,7 +109,7 @@ public class Text extends GuiComponent {
 		font.update(world);
 	}
 	
-	public Point calculateTextCoordinates(TextPosition position, int containerWidth, int containerHeight, int textWidth, int textHeight) {
+	public Point2i calculateTextCoordinates(TextPosition position, int containerWidth, int containerHeight, int textWidth, int textHeight) {
         int rawX = (int) (position.x * containerWidth);
         int rawY = (int) (position.y * containerHeight);
         
@@ -128,7 +128,7 @@ public class Text extends GuiComponent {
             finalY = rawY - textHeight;
         }
         
-        return new Point(finalX, finalY);
+        return new Point2i(finalX, finalY);
     }
 
 	public String getText() {

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="DikenEngine" default="desktop" basedir=".">
+	<property file="build.properties" />
+
+	<property name="desktop.classes.dir" value="${build.dir}/desktop/classes" />
+	<property name="web.classes.dir" value="${build.dir}/web/classes" />
+	<property name="desktop.dist.dir" value="${dist.dir}/desktop" />
+	<property name="web.dist.dir" value="${dist.dir}/web" />
+
+	<path id="desktop.classpath">
+		<fileset dir="${libs.dir}" includes="*.jar" />
+	</path>
+
+	<path id="web.classpath">
+		<fileset dir="${libs.dir}" includes="luaj-jse-3.0.2.jar" />
+		<fileset dir="${libs.dir}" includes="json-20260522.jar" />
+		<fileset dir="${web.libs.dir}" includes="*.jar" erroronmissingdir="false" />
+	</path>
+
+	<target name="prepare-desktop">
+		<delete dir="${desktop.classes.dir}" />
+		<mkdir dir="${desktop.classes.dir}" />
+		<mkdir dir="${desktop.dist.dir}" />
+	</target>
+
+	<target name="prepare-web">
+		<delete dir="${web.classes.dir}" />
+		<mkdir dir="${web.classes.dir}" />
+		<mkdir dir="${web.dist.dir}" />
+	</target>
+
+	<target name="clean">
+		<delete dir="${build.dir}" />
+		<delete dir="${dist.dir}" />
+	</target>
+
+	<target name="compile-desktop" depends="prepare-desktop">
+		<javac srcdir="${src.dir}" destdir="${desktop.classes.dir}"
+			encoding="UTF-8" release="${java.release}" includeantruntime="false"
+			debug="true" fork="false">
+			<src path="${desktop.src.dir}" />
+			<classpath refid="desktop.classpath" />
+		</javac>
+	</target>
+
+	<target name="compile-web" depends="prepare-web">
+		<javac srcdir="${src.dir}" destdir="${web.classes.dir}"
+			encoding="UTF-8" release="${java.release}" includeantruntime="false"
+			debug="true" fork="false">
+			<src path="${web.src.dir}" />
+			<classpath refid="web.classpath" />
+		</javac>
+	</target>
+
+	<target name="desktop" depends="compile-desktop">
+		<copy todir="${desktop.classes.dir}">
+			<fileset dir="${res.dir}" />
+		</copy>
+		<mkdir dir="${desktop.dist.dir}/lib" />
+		<copy todir="${desktop.dist.dir}/lib">
+			<fileset dir="${libs.dir}" includes="*.jar" />
+		</copy>
+		<jar destfile="${desktop.dist.dir}/DikenEngine-desktop.jar"
+			basedir="${desktop.classes.dir}">
+			<manifest>
+				<attribute name="Main-Class" value="me.ramazanenescik04.diken.DikenEngine" />
+				<attribute name="Class-Path" value="${desktop.manifest.classpath}" />
+			</manifest>
+		</jar>
+	</target>
+
+	<target name="web" depends="compile-web">
+		<copy todir="${web.classes.dir}">
+			<fileset dir="${res.dir}" excludes="natives/**" />
+		</copy>
+		<jar destfile="${web.dist.dir}/DikenEngine-web.jar" basedir="${web.classes.dir}" />
+	</target>
+
+	<target name="web-clean">
+		<delete dir="${build.dir}/web" />
+		<delete dir="${web.dist.dir}" />
+	</target>
+
+	<target name="all" depends="desktop,web" description="Build desktop and web source sets" />
+</project>

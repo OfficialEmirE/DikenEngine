@@ -12,7 +12,7 @@ import me.ramazanenescik04.diken.game.setting.EnumSettingType;
 import me.ramazanenescik04.diken.game.setting.Setting;
 import me.ramazanenescik04.diken.game.setting.SettingCategory;
 import me.ramazanenescik04.diken.gui.hitbox.Hitbox;
-import me.ramazanenescik04.diken.input.InputHandler;
+import me.ramazanenescik04.diken.input.InputAction;
 import me.ramazanenescik04.diken.renderer.FrameBitmapPool;
 import me.ramazanenescik04.diken.resource.ArrayBitmap;
 import me.ramazanenescik04.diken.resource.Bitmap;
@@ -60,7 +60,7 @@ public class ScreenGui extends BaseScreenGui {
 	public void keyHandled(int inputMode, int key, char character) {
 		if (!enabled) return;
 		
-		if (inputMode == InputHandler.INPUT_PRESSED || inputMode == InputHandler.INPUT_REPEATED) {
+		if (inputMode == InputAction.PRESSED || inputMode == InputAction.REPEATED) {
 			for (var descendant : this.getDescendants()) {
 				if (descendant instanceof GuiComponent component) {
 					component.keyPressed(character, key);
@@ -75,7 +75,7 @@ public class ScreenGui extends BaseScreenGui {
 		
 		sendMousePosition(x, y, clicked);
 		
-		if (inputMode == InputHandler.INPUT_PRESSED) {
+		if (inputMode == InputAction.PRESSED) {
 			sendMouseClicked(x, y, clicked);
 		}
 	}
