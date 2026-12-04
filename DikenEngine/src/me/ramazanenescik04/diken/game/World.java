@@ -1,5 +1,6 @@
 package me.ramazanenescik04.diken.game;
 
+import java.awt.geom.Point2D;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -42,7 +43,6 @@ import me.ramazanenescik04.diken.resource.IResource;
 import me.ramazanenescik04.diken.resource.ResourceLocator;
 import me.ramazanenescik04.diken.scripting.Script;
 import me.ramazanenescik04.diken.tools.Pair;
-import me.ramazanenescik04.diken.tools.Vector2f;
 import me.ramazanenescik04.diken.gui.UniFont;
 import me.ramazanenescik04.diken.gui.hitbox.Hitbox;
 import me.ramazanenescik04.diken.log.ConsoleLog;
@@ -265,14 +265,14 @@ public class World implements Cloneable {
     	}
     }
     
-    public Vector2f worldToScreen(float worldX, float worldY) {
+    public Point2D.Float worldToScreen(float worldX, float worldY) {
         float activeZoom = Math.max(0.1f, camera.getZoom());
-        return new Vector2f((worldX - camera.getX()) * activeZoom, (worldY - camera.getY()) * activeZoom);
+        return new Point2D.Float((worldX - camera.getX()) * activeZoom, (worldY - camera.getY()) * activeZoom);
     }
 
-    public Vector2f screenToWorld(float screenX, float screenY) {
+    public Point2D.Float screenToWorld(float screenX, float screenY) {
         float activeZoom = Math.max(0.1f, camera.getZoom());
-        return new Vector2f(screenX / activeZoom + camera.getX(), screenY / activeZoom + camera.getY());
+        return new Point2D.Float(screenX / activeZoom + camera.getX(), screenY / activeZoom + camera.getY());
     }
 
     // --- Setter/Getter ---

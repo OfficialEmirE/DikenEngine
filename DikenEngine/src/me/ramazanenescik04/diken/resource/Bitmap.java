@@ -1,16 +1,24 @@
 package me.ramazanenescik04.diken.resource;
 
+import java.awt.AlphaComposite;
+import java.awt.Graphics2D;
+import java.awt.GraphicsConfiguration;
+import java.awt.GraphicsEnvironment;
+import java.awt.Point;
+import java.awt.RenderingHints;
+import java.awt.Transparency;
+import java.awt.image.*;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.*;
 
+import javax.imageio.ImageIO;
 
 import me.ramazanenescik04.diken.gui.TextRenderer;
 import me.ramazanenescik04.diken.gui.UniFont;
 import me.ramazanenescik04.diken.renderer.ArrayBuffer;
-import me.ramazanenescik04.diken.tools.Point2i;
 
 /**
  * Represents the `Bitmap` type within the DikenEngine `resource` package.
@@ -80,13 +88,56 @@ public class Bitmap implements IResource {
 	@Deprecated
 	public void rewind() {}
 
-	public Bitmap resize(int newWidth, int newHeight) {
-		if (newWidth <= 0 || newHeight <= 0) return empty;
-		Bitmap resized = new Bitmap(newWidth, newHeight);
-		scaleInto(resized);
-		return resized;
-	}
+	public BufferedImage toImage() {
+		var localArray = this.pixels.array();
 
+	    DataBufferInt buffer = new DataBufferInt(localArray, localArray.length);
+	    SampleModel sm = new SinglePixelPackedSampleModel(DataBuffer.TYPE_INT, w, h, new int[]{0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000});
+	    WritableRaster raster = Raster.createWritableRaster(sm, buffer, null);
+	    
+	    return new BufferedImage(new DirectColorModel(32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000), raster, false, null);
+	}
+	
+	private VolatileImage volatileResizedImg = null;
+
+	public Bitmap resize(int newWidth, int newHeight) {
+		if (newWidth <= 0 || newHeight <= 0) {
+			return empty;
+		}
+		
+		var bitmapImg = toImage();
+		
+	    GraphicsConfiguration config = GraphicsEnvironment.getLocalGraphicsEnvironment()
+	                                    .getDefaultScreenDevice().getDefaultConfiguration();
+
+	    if (volatileResizedImg == null || volatileResizedImg.getWidth() != newWidth || volatileResizedImg.getHeight() != newHeight) {
+	        volatileResizedImg = config.createCompatibleVolatileImage(newWidth, newHeight, Transparency.TRANSLUCENT);
+	    }
+
+	    do {
+	        // VRAM içeriği kaybolduysa yeniden doğrula
+	        if (volatileResizedImg.validate(config) == VolatileImage.IMAGE_INCOMPATIBLE) {
+	            volatileResizedImg = config.createCompatibleVolatileImage(newWidth, newHeight, Transparency.TRANSLUCENT);
+	        }
+
+	        Graphics2D g = volatileResizedImg.createGraphics();
+	        
+	        g.setComposite(AlphaComposite.Src);
+	        g.setColor(new java.awt.Color(0, 0, 0, 0)); 
+	        g.fillRect(0, 0, newWidth, newHeight);
+	        g.setComposite(AlphaComposite.SrcOver);
+	        
+	        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+	        
+	        // Çizim işlemi doğrudan GPU'da yapılır
+	        g.drawImage(bitmapImg, 0, 0, newWidth, newHeight, null);
+	        g.dispose();
+	        
+	    } while (volatileResizedImg.contentsLost());
+
+	    return toBitmap(volatileResizedImg.getSnapshot());
+	}
+	
 	public Bitmap resize(int scale) {
 		return resize(w * scale, h * scale);
 	}
@@ -774,7 +825,11 @@ public class Bitmap implements IResource {
 	}
 
 	public void saveResource(OutputStream stream) {
-		try { stream.write(toBytes("png")); } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+		try {
+			ImageIO.write(toImage(), "png", stream);
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
 	}
 	
 	public void drawText(String text, int x, int y, int color, boolean center) {
@@ -810,6 +865,20 @@ public class Bitmap implements IResource {
 		}
 	}
 	
+	public static Bitmap toBitmap(BufferedImage img) {
+		if (img == null) {
+			img = IOResource.missingTexture.toImage();
+		}
+		   
+		int sw = img.getWidth();
+		int sh = img.getHeight();
+
+		int[] pixels = new int[sw * sh];
+		img.getRGB(0, 0, sw, sh, pixels, 0, sw);
+
+		return new Bitmap(sw, sh, pixels);
+	}
+
 	public Bitmap opposite(boolean upMode) {
 		Bitmap bitmap = new Bitmap(w, h);
     	for (int y = 0; y < h; y++) {
@@ -834,12 +903,24 @@ public class Bitmap implements IResource {
 	
 	// Bitmap.java içine:
 	public byte[] toBytes(String format) {
-		if (!"png".equalsIgnoreCase(format)) throw new IllegalArgumentException("Only PNG bitmap encoding is supported.");
-		try { return PngCodec.encode(this); } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+	    try (java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+	        javax.imageio.ImageIO.write(toImage(), format, out);
+	        return out.toByteArray();
+	    } catch (Exception e) {
+	        e.printStackTrace();
+	        return new byte[0];
+	    }
 	}
 
 	public static Bitmap fromBytes(byte[] bytes) {
-		try { return PngCodec.decode(bytes); } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+	    try {
+	        java.awt.image.BufferedImage img =
+	            javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+	        return Bitmap.toBitmap(img);
+	    } catch (Exception e) {
+	        e.printStackTrace();
+	        return null;
+	    }
 	}
 	
 	public Bitmap replaceColor(int targetColor, int replaceColor) {
@@ -892,27 +973,33 @@ public class Bitmap implements IResource {
 	    }
 	}
 
-	public Point2i findColorPos(int color) {
+	public Point findColorPos(int color) {
 		this.rewind();
 		
 		for (int y = 0; y < h; y++) {
 			for (int x = 0; x < w; x++) {
 				if (getPixel(x, y) == color)
-					return new Point2i(x, y);
+					return new Point(x, y);
 			}
 		}
 		return null;
 	}
 
 	public Bitmap[][] cutImage(int sw, int sh) {
-		if (sw <= 0 || sh <= 0) throw new IllegalArgumentException("Slice dimensions must be positive.");
-		int xSlices = w / sw, ySlices = h / sh;
-		Bitmap[][] result = new Bitmap[xSlices][ySlices];
-		for (int x = 0; x < xSlices; x++) for (int y = 0; y < ySlices; y++) {
-			Bitmap slice = new Bitmap(sw, sh);
-			for (int py = 0; py < sh; py++) for (int px = 0; px < sw; px++) slice.setPixel(px, py, getPixel(x * sw + px, y * sh + py));
-			result[x][y] = slice;
-		}
+		var img = this.toImage();
+		
+		int xSlices = img.getWidth() / sw;
+	    int ySlices = img.getHeight() / sh;
+	    Bitmap[][] result = new Bitmap[xSlices][ySlices];
+
+	    for(int x = 0; x < xSlices; ++x) {
+	    	for(int y = 0; y < ySlices; ++y) {
+	    		int[] pixels = new int[sw * sh];
+	        	img.getRGB(x * sw, y * sh, sw, sh, pixels, 0, sw);
+	    		
+	        	result[x][y] = new Bitmap(sw, sh, pixels);
+	        }
+	    }
 		return result;
 	}
 }

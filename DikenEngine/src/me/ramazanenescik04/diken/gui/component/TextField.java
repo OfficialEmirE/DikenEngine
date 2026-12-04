@@ -1,5 +1,9 @@
 package me.ramazanenescik04.diken.gui.component;
 
+import java.awt.Toolkit;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.StringSelection;
+import java.awt.event.KeyEvent;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -10,8 +14,6 @@ import me.ramazanenescik04.diken.game.services.InputService;
 import me.ramazanenescik04.diken.game.setting.EnumSettingType;
 import me.ramazanenescik04.diken.game.setting.Setting;
 import me.ramazanenescik04.diken.game.setting.SettingCategory;
-import me.ramazanenescik04.diken.input.ClipboardAccess;
-import me.ramazanenescik04.diken.input.KeyCode;
 import me.ramazanenescik04.diken.gui.TextRenderer;
 import me.ramazanenescik04.diken.gui.UDim2;
 import me.ramazanenescik04.diken.resource.ArrayBitmap;
@@ -90,7 +92,7 @@ public class TextField extends GuiComponent {
 
 	public void tick(DikenEngine engine) {
 		counter++;
-		isPressingControl = engine.input.isKeyDown(KeyCode.CONTROL);
+		isPressingControl = engine.input.isKeyDown(KeyEvent.VK_CONTROL);
 	}
 
 	public void keyPressed(char character, int keyCode) {
@@ -105,21 +107,21 @@ public class TextField extends GuiComponent {
 		}
 
 		switch (keyCode) {
-			case KeyCode.BACKSPACE -> removeLastCharacter();
-			case KeyCode.ENTER -> confirmInput();
-			case KeyCode.ESCAPE -> cancelInput();
-			case KeyCode.DELETE -> clearText();
+			case KeyEvent.VK_BACK_SPACE -> removeLastCharacter();
+			case KeyEvent.VK_ENTER -> confirmInput();
+			case KeyEvent.VK_ESCAPE -> cancelInput();
+			case KeyEvent.VK_DELETE -> clearText();
 			default -> addCharacter(character);
 		}
 	}
 
 	private boolean handleClipboardShortcut(int keyCode) {
 		return switch (keyCode) {
-			case KeyCode.V -> {
+			case KeyEvent.VK_V -> {
 				pasteClipboard();
 				yield true;
 			}
-			case KeyCode.C -> {
+			case KeyEvent.VK_C -> {
 				copyClipboard();
 				yield true;
 			}
@@ -129,9 +131,13 @@ public class TextField extends GuiComponent {
 
 	private void pasteClipboard() {
 		try {
-			String data = ClipboardAccess.readText();
+			var clipboard = Toolkit.getDefaultToolkit()
+					.getSystemClipboard();
+
+			var data = clipboard.getData(DataFlavor.stringFlavor);
+
 			if (data != null) {
-				text += data;
+				text += data.toString();
 				notifyTextChanged();
 			}
 
@@ -142,7 +148,13 @@ public class TextField extends GuiComponent {
 
 	private void copyClipboard() {
 		try {
-			ClipboardAccess.writeText(text);
+			var clipboard = Toolkit.getDefaultToolkit()
+					.getSystemClipboard();
+
+			clipboard.setContents(
+					new StringSelection(text),
+					null
+			);
 
 		} catch (Exception e) {
 			DikenEngine.errorLog("Copy Clipboard Failed: ", e);

@@ -1,5 +1,7 @@
 package me.ramazanenescik04.diken.game.nodes;
 
+import java.awt.Point;
+import java.awt.event.KeyEvent;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -14,11 +16,9 @@ import me.ramazanenescik04.diken.game.services.AbstractService;
 import me.ramazanenescik04.diken.game.setting.EnumSettingType;
 import me.ramazanenescik04.diken.game.setting.Setting;
 import me.ramazanenescik04.diken.game.setting.SettingCategory;
-import me.ramazanenescik04.diken.input.KeyCode;
 import me.ramazanenescik04.diken.gui.hitbox.Hitbox;
 import me.ramazanenescik04.diken.resource.ArrayBitmap;
 import me.ramazanenescik04.diken.resource.ResourceLocator;
-import me.ramazanenescik04.diken.tools.Point2i;
 
 public class Camera extends AbstractService {
 	public enum CameraType {
@@ -32,7 +32,7 @@ public class Camera extends AbstractService {
 	private Instance followingInstance;
 	private String nodeObjectID = "";
 	
-	private Point2i cameraPos = new Point2i();
+	private Point cameraPos = new Point();
 	private float zoom = 1.0f;
 	
 	public Camera() {
@@ -56,19 +56,19 @@ public class Camera extends AbstractService {
 			updateFollowingPosition(Math.round(engine.getScaledWidth() / activeZoom),
 					Math.round(engine.getScaledHeight() / activeZoom));
 		} else if (cameraType == CameraType.FREECAM) {		
-			if (engine.input.isKeyDown(KeyCode.W)) {
+			if (engine.input.isKeyDown(KeyEvent.VK_W)) {
 				cameraPos.y -= 2;
 			}
 			
-			if (engine.input.isKeyDown(KeyCode.A)) {
+			if (engine.input.isKeyDown(KeyEvent.VK_A)) {
 				cameraPos.x -= 2;
 			}
 			
-			if (engine.input.isKeyDown(KeyCode.S)) {
+			if (engine.input.isKeyDown(KeyEvent.VK_S)) {
 				cameraPos.y += 2;
 			}
 			
-			if (engine.input.isKeyDown(KeyCode.D)) {
+			if (engine.input.isKeyDown(KeyEvent.VK_D)) {
 				cameraPos.x += 2;
 			}
 		}
@@ -113,16 +113,16 @@ public class Camera extends AbstractService {
 		}
 	}
 
-	public Point2i getPosition() {
+	public Point getPosition() {
 		return cameraPos;
 	}
 
-	public void setPosition(Point2i cameraPos) {
+	public void setPosition(Point cameraPos) {
 		this.cameraPos = cameraPos;
 	}
 	
 	public void setPosition(int x, int y) {
-		this.cameraPos = new Point2i(x, y);
+		this.cameraPos = new java.awt.Point(x, y);
 	}
 	
 	public int getX() {
@@ -158,7 +158,7 @@ public class Camera extends AbstractService {
 	}
 
 	public void reset() {
-		this.cameraPos = new Point2i();
+		this.cameraPos = new Point();
 		this.zoom = 1.0f;
 	}
 
@@ -210,7 +210,7 @@ public class Camera extends AbstractService {
 		if (in.readBoolean()) {
 			int x = in.readInt();
 			int y = in.readInt();
-			this.cameraPos = new Point2i(x, y);
+			this.cameraPos = new java.awt.Point(x, y);
 		} else {
 			this.cameraPos = null;
 		}

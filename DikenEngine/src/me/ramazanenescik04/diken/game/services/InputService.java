@@ -1,5 +1,6 @@
 package me.ramazanenescik04.diken.game.services;
 
+import java.awt.Point;
 import java.util.*;
 
 import me.ramazanenescik04.diken.DikenEngine;
@@ -9,12 +10,11 @@ import me.ramazanenescik04.diken.game.event.Event;
 import me.ramazanenescik04.diken.game.io.Tag.Compound;
 import me.ramazanenescik04.diken.game.nodes.ClickDetector;
 import me.ramazanenescik04.diken.game.setting.SettingCategory;
-import me.ramazanenescik04.diken.input.InputAction;
+import me.ramazanenescik04.diken.input.InputHandler;
 import me.ramazanenescik04.diken.resource.ArrayBitmap;
 import me.ramazanenescik04.diken.resource.CursorResource;
 import me.ramazanenescik04.diken.resource.EnumResource;
 import me.ramazanenescik04.diken.resource.ResourceLocator;
-import me.ramazanenescik04.diken.tools.Point2i;
 
 public class InputService extends Service {
 	private static boolean textTypeMode = false;
@@ -79,15 +79,14 @@ public class InputService extends Service {
 		return cursor.getKey();
 	}
 	
-	public Point2i getMousePosition() {
-		var position = engine.input.getMousePosition();
-		return new Point2i(position.x, position.y);
+	public Point getMousePosition() {
+		return engine.input.getMousePosition();
 	}
 	
-	public Point2i getMouseWorldPosition() {
+	public Point getMouseWorldPosition() {
 		var mousePos = this.getMousePosition();
 		var floatPos = this.world.screenToWorld(mousePos.x, mousePos.y);
-		return new Point2i((int)floatPos.x, (int)floatPos.y);
+		return new Point((int)floatPos.x, (int)floatPos.y);
 	}
 	
 	public boolean isTextTypeMode() {
@@ -128,7 +127,7 @@ public class InputService extends Service {
 		
 		OnKeyHandled.FireEvent(inputMode, key, character);
 		
-		if (inputMode == InputAction.PRESSED || inputMode == InputAction.REPEATED) {
+		if (inputMode == InputHandler.INPUT_PRESSED || inputMode == InputHandler.INPUT_REPEATED) {
 			OnKeyDown.FireEvent(key, character);
 		}
 	}
@@ -140,7 +139,7 @@ public class InputService extends Service {
 		
 		OnMouseHandled.FireEvent(inputMode, x, y, clicked);
 		
-		if (inputMode == InputAction.PRESSED) {
+		if (inputMode == InputHandler.INPUT_PRESSED) {
 			OnMouseClicked.FireEvent(x, y, clicked);
 			
 			this.world.getService(Workspace.class)

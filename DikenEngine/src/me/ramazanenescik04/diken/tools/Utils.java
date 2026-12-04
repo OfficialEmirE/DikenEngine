@@ -1,5 +1,6 @@
 package me.ramazanenescik04.diken.tools;
 
+import java.awt.Desktop;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -18,6 +19,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
 
+import javax.swing.JFrame;
 
 import org.json.JSONObject;
 
@@ -157,6 +159,16 @@ public class Utils {
 		return new JSONObject(getWebData(uri));
 	}
 	
+	public static void openPage(URI uri) {
+		if (Desktop.isDesktopSupported()) {
+			try {
+				Desktop.getDesktop().browse(uri);
+			} catch (IOException e) {
+				e.printStackTrace();
+			}
+		}
+	}
+
 	/**
 	 * Checks if an input stream is gzipped.
 	 * 
@@ -198,7 +210,20 @@ public class Utils {
 	}
 	
 	/**
+	 * @apiNote işlem bittikten sonra ne olursa olsun {@link JFrame#dispose()} edilmelidir!
+	 * @return {@link javax.swing.JDialog}'u pencere gibi davranabilmesi için gizli bir frame verir
 	 */
+	public static JFrame getInvisibleFrame() {
+		JFrame frame = new JFrame();
+		frame.setUndecorated(true);
+		frame.setSize(0, 0);
+		frame.setLocationRelativeTo(null);
+		frame.setFocusable(false);
+		frame.setVisible(true);
+		
+		return frame;
+	}
+
 	public static <T> List<T> listAdd(List<T> list, T object) {
 		list.add(object);
 		return list;

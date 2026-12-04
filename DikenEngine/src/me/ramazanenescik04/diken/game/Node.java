@@ -1,5 +1,6 @@
 package me.ramazanenescik04.diken.game;
 
+import java.awt.Point;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -28,7 +29,6 @@ import me.ramazanenescik04.diken.resource.ResourceLocator;
 import me.ramazanenescik04.diken.scripting.Script;
 import me.ramazanenescik04.diken.tools.ListAdapter;
 import me.ramazanenescik04.diken.tools.ObservableList;
-import me.ramazanenescik04.diken.tools.Point2i;
 import me.ramazanenescik04.diken.tools.Utils;
 
 // Java 25 ile gelen özellikleri kullanabiliriz ama temel yapı sağlam olmalı.
@@ -293,8 +293,8 @@ public abstract class Node implements Cloneable {
         return 0;
     }
     
-    public Point2i toPoint() {
-		return new Point2i(getGlobalX(), getGlobalY());
+    public Point toPoint() {
+		return new Point(getGlobalX(), getGlobalY());
 	}
     
     public List<Node> getChildren() {

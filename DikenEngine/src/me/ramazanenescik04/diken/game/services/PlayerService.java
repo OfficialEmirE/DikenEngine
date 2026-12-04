@@ -1,5 +1,6 @@
 package me.ramazanenescik04.diken.game.services;
 
+import java.awt.event.KeyEvent;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -9,7 +10,6 @@ import java.util.UUID;
 import me.ramazanenescik04.diken.DikenEngine;
 import me.ramazanenescik04.diken.game.Node;
 import me.ramazanenescik04.diken.game.World;
-import me.ramazanenescik04.diken.input.KeyCode;
 import me.ramazanenescik04.diken.game.entity.Humanoid;
 import me.ramazanenescik04.diken.game.event.Event;
 import me.ramazanenescik04.diken.game.setting.EnumSettingType;
@@ -64,19 +64,19 @@ public class PlayerService extends Service {
 		
 		var runService = world.getRunService();
 		if (this.character != null && runService.isRunning() && !runService.isPaused()) {
-			if (engine.input.isKeyDown(KeyCode.W)) {
+			if (engine.input.isKeyDown(KeyEvent.VK_W)) {
 				this.character.move(0, -1);
 			}
 			
-			if (engine.input.isKeyDown(KeyCode.A)) {
+			if (engine.input.isKeyDown(KeyEvent.VK_A)) {
 				this.character.move(-1, 0);
 			}
 			
-			if (engine.input.isKeyDown(KeyCode.S)) {
+			if (engine.input.isKeyDown(KeyEvent.VK_S)) {
 				this.character.move(0, 1);
 			}
 			
-			if (engine.input.isKeyDown(KeyCode.D)) {
+			if (engine.input.isKeyDown(KeyEvent.VK_D)) {
 				this.character.move(1, 0);
 			}
 		}
