@@ -335,14 +335,14 @@ public class ScrollBar extends GuiComponent {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("scrollBar", "ScrollBar", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(13, 2));
+		var key = new SettingCategory.SettingKey(ScrollBar.class, "ScrollBar", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(13, 2));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
-				.addSetting(new Setting<Integer>("Scroll Value", (int) (this.scrollValue * 100), 0, 100, Integer.class, EnumSettingType.SLIDER)
+				.addSetting(new Setting<Integer>("ScrollValue", (int) (this.scrollValue * 100), 0, 100, Integer.class, EnumSettingType.SLIDER)
 						.addChangeListener(e -> setScrollValue(e / 100.0f))
 				)
-				.addSetting(new Setting<Boolean>("Vertical Scroll", type == HORIZONTAL, Boolean.class, EnumSettingType.CHECK_BOX)
+				.addSetting(new Setting<Boolean>("VerticalScroll", type == HORIZONTAL, Boolean.class, EnumSettingType.CHECK_BOX)
 						.addChangeListener(e -> {
 							this.type = e ? HORIZONTAL : VERTICAL;
 							

@@ -6,6 +6,7 @@ import org.luaj.vm2.LuaValue;
 
 import me.ramazanenescik04.diken.DikenEngine;
 import me.ramazanenescik04.diken.scripting.Script;
+import me.ramazanenescik04.diken.scripting.coerce.LuaCoerce;
 
 public class LuaSignal extends Signal {
 	public LuaValue signalFunc;
@@ -25,7 +26,7 @@ public class LuaSignal extends Signal {
 	public void invoke(Object... args) {
 		LuaValue[] luaArgs = new LuaValue[args.length];
 		for (int i = 0; i < args.length; i++) {
-			luaArgs[i] = org.luaj.vm2.lib.jse.CoerceJavaToLua.coerce(args[i]);
+			luaArgs[i] = LuaCoerce.coerce(args[i]);
 		}
 
 		Script previous = Script.setCurrentScript(owner);

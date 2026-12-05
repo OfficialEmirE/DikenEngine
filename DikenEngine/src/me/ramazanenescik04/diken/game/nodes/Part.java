@@ -123,7 +123,7 @@ public class Part extends Instance {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("part", "Part", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(0, 1));
+		var key = new SettingCategory.SettingKey(Part.class, "Part", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(0, 1));
 		
 		String[] typeOptions = new String[Surface.values().length];
         for (int i = 0; i < typeOptions.length; i++) {

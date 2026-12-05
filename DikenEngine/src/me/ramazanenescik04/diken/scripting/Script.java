@@ -9,7 +9,6 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 import org.luaj.vm2.*;
-import org.luaj.vm2.lib.jse.*;
 
 import me.ramazanenescik04.diken.DikenEngine;
 import me.ramazanenescik04.diken.game.Node;
@@ -22,6 +21,7 @@ import me.ramazanenescik04.diken.game.setting.SettingCategory;
 import me.ramazanenescik04.diken.resource.ArrayBitmap;
 import me.ramazanenescik04.diken.resource.ResourceLocator;
 import me.ramazanenescik04.diken.scripting.security.LuaSecurity;
+import me.ramazanenescik04.diken.scripting.coerce.LuaCoerce;
 
 public class Script extends BaseScript {
 	private static final ThreadLocal<Script> CURRENT_SCRIPT = new ThreadLocal<>();
@@ -97,8 +97,8 @@ public class Script extends BaseScript {
 	        .start(() -> {
 	            Script previousScript = setCurrentScript(this);
 	            try {
-	                LuaValue rootNode = CoerceJavaToLua.coerce(theWorld);
-	                LuaValue bridge = CoerceJavaToLua.coerce(new LuaBridge(this));
+	                LuaValue rootNode = LuaCoerce.coerce(theWorld);
+	                LuaValue bridge = LuaCoerce.coerce(new LuaBridge(this));
 
 	                localGlobals.load(new String(
 	                    Script.class.getResourceAsStream("/scripts/init.lua").readAllBytes()
@@ -191,7 +191,7 @@ public class Script extends BaseScript {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("script", "Script", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(12, 1));
+		var key = new SettingCategory.SettingKey(Script.class, "Script", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(12, 1));
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
 				.addSetting(new Setting<Boolean>("Enabled", enabled, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setEnabled));

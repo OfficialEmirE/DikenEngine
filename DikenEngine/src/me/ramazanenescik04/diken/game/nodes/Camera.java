@@ -166,13 +166,13 @@ public class Camera extends AbstractService {
     public List<SettingCategory> getNodeSettings() {
         var list = super.getNodeSettings();
 
-        var key = new SettingCategory.SettingKey("camera", "Camera", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(13, 3));
+        var key = new SettingCategory.SettingKey(Camera.class, "Camera", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(13, 3));
 
         var settingCategory = SettingCategory
                 .createSettingCategory(key)
-                .addSetting(new Setting<CameraType>("Camera Type", cameraType, CameraType.values(), CameraType.class, EnumSettingType.LIST_SELECT)
+                .addSetting(new Setting<CameraType>("CameraType", cameraType, CameraType.values(), CameraType.class, EnumSettingType.LIST_SELECT)
                         .addChangeListener(this::setCameraType))
-				.addSetting(new Setting<Instance>("Following Instance", followingInstance, Instance.class,
+				.addSetting(new Setting<Instance>("FollowingInstance", followingInstance, Instance.class,
 						EnumSettingType.OBJECT_SELECT).addChangeListener(this::setFollowingInstance));
 
         list.add(settingCategory);

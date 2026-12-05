@@ -46,6 +46,9 @@ import me.ramazanenescik04.diken.DikenEngine;
 import me.ramazanenescik04.diken.game.Instance;
 import me.ramazanenescik04.diken.game.Node;
 import me.ramazanenescik04.diken.game.World;
+import me.ramazanenescik04.diken.gui.UDim2;
+import me.ramazanenescik04.diken.gui.component.GuiComponent;
+import me.ramazanenescik04.diken.gui.component.Panel;
 import me.ramazanenescik04.diken.game.event.Event;
 import me.ramazanenescik04.diken.game.nodes.Decal;
 import me.ramazanenescik04.diken.game.nodes.Folder;
@@ -120,10 +123,14 @@ public final class StudioPanel extends JPanel implements IInputListener {
 	private final UndoManager undoManager = new UndoManager();
 	
 	private Point dragStartWorld = new Point();
+	private Point dragStartScreen = new Point();
 	
 	private volatile List<Node> selectedEditorNodes = new ArrayList<>();
 	private Map<Instance, Point> dragStartLocations = new HashMap<>();
 	private Map<Instance, Dimension> dragStartSizes = new HashMap<>();
+	private Map<GuiComponent, UDim2> dragStartGuiPositions = new HashMap<>();
+	private Map<GuiComponent, UDim2> dragStartGuiSizes = new HashMap<>();
+	private Map<GuiComponent, Dimension> dragStartGuiBounds = new HashMap<>();
 	
 	private boolean isPlayTestMode;
 	boolean drawGrid;
@@ -447,27 +454,35 @@ public final class StudioPanel extends JPanel implements IInputListener {
 	}
 
 	private void handleEditorMousePressed(int screenX, int screenY) {
+		GuiComponent guiHandle = findGuiScaleHandleAtScreen(screenX, screenY);
 		Instance handleInstance = findScaleHandleAtScreen(screenX, screenY);
-		Instance clickedInstance = handleInstance != null ? handleInstance : findInstanceAtScreen(screenX, screenY);
-		
-		if (clickedInstance != null && !selectedEditorNodes.contains(clickedInstance)) {
-			explorerPanel.selectNode(clickedInstance);
+		Node clickedNode = guiHandle != null ? guiHandle
+				: handleInstance != null ? handleInstance
+				: findGuiComponentAtScreen(screenX, screenY);
+		if (clickedNode == null) clickedNode = findInstanceAtScreen(screenX, screenY);
+
+		if (clickedNode != null && !selectedEditorNodes.contains(clickedNode)) {
+			explorerPanel.selectNode(clickedNode);
 		}
 		
-		if (clickedInstance == null || activeTool == EditorTool.SELECT) {
+		if (clickedNode == null || activeTool == EditorTool.SELECT) {
 			dragging = false;
 			return;
 		}
 		
-		if (activeTool == EditorTool.SCALE && handleInstance == null) {
+		if (activeTool == EditorTool.SCALE && guiHandle == null && handleInstance == null) {
 			dragging = false;
 			return;
 		}
 		
 		dragging = true;
 		dragStartWorld = screenToWorldPoint(screenX, screenY);
+		dragStartScreen = new Point(screenX, screenY);
 		dragStartLocations.clear();
 		dragStartSizes.clear();
+		dragStartGuiPositions.clear();
+		dragStartGuiSizes.clear();
+		dragStartGuiBounds.clear();
 		
 		for (Node selectedNode : explorerPanel.getSelectedNodes()) {
 			if (selectedNode instanceof Instance instance) {
@@ -476,6 +491,11 @@ public final class StudioPanel extends JPanel implements IInputListener {
 				if (instance.hasAABB()) {
 					dragStartSizes.put(instance, new Dimension(instance.getAABBWidth(), instance.getAABBHeight()));
 				}
+			} else if (selectedNode instanceof GuiComponent component) {
+				dragStartGuiPositions.put(component, copyUDim2(component.getPosition()));
+				dragStartGuiSizes.put(component, copyUDim2(component.getSize()));
+				var bounds = component.getAbsoluteBounds();
+				dragStartGuiBounds.put(component, new Dimension(bounds.getWidth(), bounds.getHeight()));
 			}
 		}
 	}
@@ -486,6 +506,8 @@ public final class StudioPanel extends JPanel implements IInputListener {
 		Point currentWorld = screenToWorldPoint(screenX, screenY);
 		int deltaX = currentWorld.x - dragStartWorld.x;
 		int deltaY = currentWorld.y - dragStartWorld.y;
+		int guiDeltaX = screenX - dragStartScreen.x;
+		int guiDeltaY = screenY - dragStartScreen.y;
 		
 		if (activeTool == EditorTool.MOVE) {
 			for (var entry : dragStartLocations.entrySet()) {
@@ -493,11 +515,26 @@ public final class StudioPanel extends JPanel implements IInputListener {
 				Point start = entry.getValue();
 				instance.setLocation(snapValue(start.x + deltaX), snapValue(start.y + deltaY));
 			}
+			for (var entry : dragStartGuiPositions.entrySet()) {
+				GuiComponent component = entry.getKey();
+				UDim2 start = entry.getValue();
+				component.setPosition(new UDim2(start.x.scale, start.x.offset + snapValue(guiDeltaX),
+						start.y.scale, start.y.offset + snapValue(guiDeltaY)));
+			}
 		} else if (activeTool == EditorTool.SCALE) {
 			for (var entry : dragStartSizes.entrySet()) {
 				Instance instance = entry.getKey();
 				Dimension start = entry.getValue();
 				instance.setAABBSize(snapSize(start.width + deltaX), snapSize(start.height + deltaY));
+			}
+			for (var entry : dragStartGuiSizes.entrySet()) {
+				GuiComponent component = entry.getKey();
+				UDim2 start = entry.getValue();
+				Dimension bounds = dragStartGuiBounds.get(component);
+				int width = snapSize(bounds.width + guiDeltaX);
+				int height = snapSize(bounds.height + guiDeltaY);
+				component.setSize(new UDim2(start.x.scale, start.x.offset + width - bounds.width,
+						start.y.scale, start.y.offset + height - bounds.height));
 			}
 		}
 	}
@@ -521,8 +558,22 @@ public final class StudioPanel extends JPanel implements IInputListener {
 			}
 			addInstanceEdit("Scale", before, after, (instance, value) -> instance.setAABBSize(value.width, value.height));
 		}
+		if (activeTool == EditorTool.MOVE && !dragStartGuiPositions.isEmpty()) {
+			var before = copyGuiValueMap(dragStartGuiPositions);
+			var after = new HashMap<GuiComponent, UDim2>();
+			before.keySet().forEach(component -> after.put(component, copyUDim2(component.getPosition())));
+			addGuiComponentEdit("Move GUI", before, after, GuiComponent::setPosition);
+		} else if (activeTool == EditorTool.SCALE && !dragStartGuiSizes.isEmpty()) {
+			var before = copyGuiValueMap(dragStartGuiSizes);
+			var after = new HashMap<GuiComponent, UDim2>();
+			before.keySet().forEach(component -> after.put(component, copyUDim2(component.getSize())));
+			addGuiComponentEdit("Scale GUI", before, after, GuiComponent::setSize);
+		}
 		dragStartLocations.clear();
 		dragStartSizes.clear();
+		dragStartGuiPositions.clear();
+		dragStartGuiSizes.clear();
+		dragStartGuiBounds.clear();
 		explorerPanel.refreshSelection();
 	}
 	
@@ -544,6 +595,44 @@ public final class StudioPanel extends JPanel implements IInputListener {
 		
 		return selected;
 	}
+
+	private GuiComponent findGuiComponentAtScreen(int screenX, int screenY) {
+		GuiComponent selected = null;
+		int selectedDepth = -1;
+		for (Node node : editWorld.getAllNodes()) {
+			if (!(node instanceof GuiComponent component) || !isGuiComponentVisible(component)) continue;
+			if (!component.getAbsoluteBounds().contains(screenX, screenY)
+					|| !isInsideGuiClips(component, screenX, screenY)) continue;
+			int depth = getNodeDepth(component);
+			if (selected == null || depth > selectedDepth
+					|| (depth == selectedDepth && component.getZIndex() >= selected.getZIndex())) {
+				selected = component;
+				selectedDepth = depth;
+			}
+		}
+		return selected;
+	}
+
+	private int getNodeDepth(Node node) {
+		int depth = 0;
+		for (; node != null; node = node.getParent()) depth++;
+		return depth;
+	}
+
+	private boolean isGuiComponentVisible(GuiComponent component) {
+		for (Node node = component; node != null; node = node.getParent()) {
+			if (node instanceof GuiComponent guiComponent && !guiComponent.isVisible()) return false;
+		}
+		return true;
+	}
+
+	private boolean isInsideGuiClips(GuiComponent component, int screenX, int screenY) {
+		for (Node node = component.getParent(); node != null; node = node.getParent()) {
+			if (node instanceof Panel panel && panel.isClipsDescendants()
+					&& !panel.getAbsoluteBounds().contains(screenX, screenY)) return false;
+		}
+		return true;
+	}
 	
 	private Instance findScaleHandleAtScreen(int screenX, int screenY) {
 		if (activeTool != EditorTool.SCALE) return null;
@@ -555,6 +644,46 @@ public final class StudioPanel extends JPanel implements IInputListener {
 		}
 		
 		return null;
+	}
+
+	private GuiComponent findGuiScaleHandleAtScreen(int screenX, int screenY) {
+		if (activeTool != EditorTool.SCALE) return null;
+		for (Node node : selectedEditorNodes) {
+			if (node instanceof GuiComponent component && isInGuiScaleHandle(component, screenX, screenY)) {
+				return component;
+			}
+		}
+		return null;
+	}
+
+	private boolean isInGuiScaleHandle(GuiComponent component, int screenX, int screenY) {
+		var bounds = component.getAbsoluteBounds();
+		int x = bounds.getX() + bounds.getWidth() - 1;
+		int y = bounds.getY() + bounds.getHeight() - 1;
+		int halfHandle = handleSize / 2;
+		return screenX >= x - halfHandle && screenX <= x + halfHandle
+				&& screenY >= y - halfHandle && screenY <= y + halfHandle;
+	}
+
+	private static UDim2 copyUDim2(UDim2 value) {
+		return new UDim2(value.x.scale, value.x.offset, value.y.scale, value.y.offset);
+	}
+
+	private static Map<GuiComponent, UDim2> copyGuiValueMap(Map<GuiComponent, UDim2> values) {
+		var copy = new HashMap<GuiComponent, UDim2>();
+		values.forEach((component, value) -> copy.put(component, copyUDim2(value)));
+		return copy;
+	}
+
+	private static boolean sameGuiValues(Map<GuiComponent, UDim2> first, Map<GuiComponent, UDim2> second) {
+		if (!first.keySet().equals(second.keySet())) return false;
+		for (GuiComponent component : first.keySet()) {
+			UDim2 a = first.get(component);
+			UDim2 b = second.get(component);
+			if (Double.compare(a.x.scale, b.x.scale) != 0 || a.x.offset != b.x.offset
+					|| Double.compare(a.y.scale, b.y.scale) != 0 || a.y.offset != b.y.offset) return false;
+		}
+		return true;
 	}
 	
 	private boolean isInScaleHandle(Instance instance, int screenX, int screenY) {
@@ -595,7 +724,24 @@ public final class StudioPanel extends JPanel implements IInputListener {
 		for (Node node : selectedEditorNodes) {
 			if (node instanceof Instance instance) {
 				drawSelectionOverlay(bitmap, instance);
+			} else if (node instanceof GuiComponent component && isGuiComponentVisible(component)) {
+				drawGuiSelectionOverlay(bitmap, component);
 			}
+		}
+	}
+
+	private void drawGuiSelectionOverlay(Bitmap bitmap, GuiComponent component) {
+		var bounds = component.getAbsoluteBounds();
+		int x0 = bounds.getX();
+		int y0 = bounds.getY();
+		int x1 = x0 + bounds.getWidth() - 1;
+		int y1 = y0 + bounds.getHeight() - 1;
+		bitmap.box(x0, y0, x1, y1, selectionColor);
+
+		if (activeTool == EditorTool.SCALE) {
+			int halfHandle = handleSize / 2;
+			bitmap.fill(x1 - halfHandle, y1 - halfHandle, x1 + halfHandle, y1 + halfHandle, handleColor);
+			bitmap.box(x1 - halfHandle, y1 - halfHandle, x1 + halfHandle, y1 + halfHandle, selectionColor);
 		}
 	}
 
@@ -1000,9 +1146,42 @@ public final class StudioPanel extends JPanel implements IInputListener {
 		});
 	}
 
+	private void addGuiComponentEdit(String name, Map<GuiComponent, UDim2> before,
+			Map<GuiComponent, UDim2> after, GuiComponentValueSetter setter) {
+		if (sameGuiValues(before, after)) return;
+
+		undoManager.addEdit(new AbstractUndoableEdit() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public String getPresentationName() {
+				return name;
+			}
+
+			@Override
+			public void undo() {
+				super.undo();
+				before.forEach(setter::set);
+				explorerPanel.refreshSelection();
+			}
+
+			@Override
+			public void redo() {
+				super.redo();
+				after.forEach(setter::set);
+				explorerPanel.refreshSelection();
+			}
+		});
+	}
+
 	@FunctionalInterface
 	private interface InstanceValueSetter<T> {
 		void set(Instance instance, T value);
+	}
+
+	@FunctionalInterface
+	private interface GuiComponentValueSetter {
+		void set(GuiComponent component, UDim2 value);
 	}
 	
 	public boolean isPlayTestMode() {

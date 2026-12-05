@@ -48,6 +48,17 @@ public class ScriptEditor extends BaseEditor {
 			public void keyTyped(KeyEvent e) {
 				script.setSource(textArea.getText());
 			}
+
+			@Override
+			public void keyPressed(KeyEvent e) {
+				script.setSource(textArea.getText());
+			}
+
+			@Override
+			public void keyReleased(KeyEvent e) {
+				script.setSource(textArea.getText());
+			}
+			
         });
         
         this.setLayout(new BorderLayout());

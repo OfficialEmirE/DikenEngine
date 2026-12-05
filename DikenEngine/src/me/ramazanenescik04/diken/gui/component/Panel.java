@@ -84,22 +84,30 @@ public class Panel extends GuiComponent {
             }
         }
         
-        for (int i = 0; i < children.size(); i++) {
-            Node child = children.get(i);
-            if (child instanceof GuiComponent childInstance && shouldRenderSelf(childInstance, viewport)) {
-				childInstance.drawComponent(sceneBitmap, viewport);
+		if (clipsDescendants) {
+			Hitbox bounds = getAbsoluteBounds();
+			int clipX = bounds.getX();
+			int clipY = bounds.getY();
+			if (viewport != null && !isCameraIndependent()) {
+				clipX -= viewport.getX();
+				clipY -= viewport.getY();
 			}
-        }
+			sceneBitmap.pushClip(clipX + sceneBitmap.xOffs, clipY + sceneBitmap.yOffs,
+					bounds.getWidth(), bounds.getHeight());
+		}
+
+		try {
+			for (int i = 0; i < children.size(); i++) {
+				Node child = children.get(i);
+				if (child instanceof GuiComponent childInstance) {
+					childInstance.drawComponent(sceneBitmap, viewport);
+				}
+			}
+		} finally {
+			if (clipsDescendants) sceneBitmap.popClip();
+		}
         
         OnPostRender.FireEvent();
-	}
-
-	protected boolean shouldRenderSelf(GuiComponent childComponent, Hitbox viewport) {
-		if (childComponent == null) return false;
-		if (!clipsDescendants) return true;
-		
-		Hitbox globalBox = this.getLocalAbsoluteBounds();
-		return (globalBox.intersects(childComponent.getAbsoluteBounds()));
 	}
 
 	public boolean isClipsDescendants() {
@@ -144,19 +152,19 @@ public class Panel extends GuiComponent {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("panel", "Panel", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(4, 2));
+		var key = new SettingCategory.SettingKey(Panel.class, "Panel", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(4, 2));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
-				.addSetting(new Setting<Boolean>("Clips Descendants", this.clipsDescendants, Boolean.class,
+				.addSetting(new Setting<Boolean>("ClipsDescendants", this.clipsDescendants, Boolean.class,
 						EnumSettingType.CHECK_BOX).addChangeListener(this::setClipsDescendants))
-				.addSetting(new Setting<BorderStyle>("Border Style", this.panelBorder, BorderStyle.values(), BorderStyle.class,
+				.addSetting(new Setting<BorderStyle>("BorderStyle", this.panelBorder, BorderStyle.values(), BorderStyle.class,
 						EnumSettingType.LIST_SELECT).addChangeListener(this::setBorderStyle))
-				.addSetting(new Setting<Integer>("Background Color", this.backgroundColor, Integer.class,
+				.addSetting(new Setting<Integer>("BackgroundColor", this.backgroundColor, Integer.class,
 						EnumSettingType.COLOR_PICKER).addChangeListener(this::setBackgroundColor))
-				.addSetting(new Setting<Integer>("Border Color", this.borderColor, Integer.class,
+				.addSetting(new Setting<Integer>("BorderColor", this.borderColor, Integer.class,
 						EnumSettingType.COLOR_PICKER).addChangeListener(this::setBorderColor))
-				.addSetting(new Setting<Integer>("Border Size", this.borderSize, Integer.class,
+				.addSetting(new Setting<Integer>("BorderSize", this.borderSize, Integer.class,
 						EnumSettingType.TEXT_FIELD).addChangeListener(this::setBorderSize));
 		
 		var list = super.getNodeSettings();

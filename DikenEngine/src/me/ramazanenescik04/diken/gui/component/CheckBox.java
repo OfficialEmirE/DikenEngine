@@ -83,7 +83,7 @@ public class CheckBox extends GuiComponent {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("checkBox", "CheckBox", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(2, 2));
+		var key = new SettingCategory.SettingKey(CheckBox.class, "CheckBox", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(2, 2));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)

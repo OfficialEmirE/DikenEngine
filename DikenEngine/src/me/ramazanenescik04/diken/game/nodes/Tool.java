@@ -91,8 +91,8 @@ public class Tool extends Instance {
 	@Override
 	public List<SettingCategory> getNodeSettings() {
 		var settingCategory = SettingCategory
-				.createSettingCategory("tool", "Tool", 4, 1)
-				.addSetting(new Setting<String>("Icon ID", resource.getKey(), String.class, EnumSettingType.RESOURCE_SELECT).addChangeListener(this::setIcon));
+				.createSettingCategory(Tool.class, "Tool", 4, 1)
+				.addSetting(new Setting<String>("IconID", resource.getKey(), String.class, EnumSettingType.RESOURCE_SELECT).addChangeListener(this::setIcon));
 		
 		var list = super.getNodeSettings();
 		list.add(settingCategory);

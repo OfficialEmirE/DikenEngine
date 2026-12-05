@@ -30,8 +30,9 @@ public abstract class BaseScript extends Node {
 	@Override
 	public List<SettingCategory> getNodeSettings() {
 		var settingCategory = SettingCategory
-				.createSettingCategory("baseScript", "Base Script", 12, 1)
-				.addSetting(new Setting<>("SecurityType", getScriptSecurity().getName(), String.class, EnumSettingType.TEXT));
+				.createSettingCategory(BaseScript.class, "Base Script", 12, 1)
+				.addSetting(new Setting<>("SecurityType", getScriptSecurity().getName(), String.class, EnumSettingType.TEXT)
+						.setChangeable(false));
 		
 		var list = super.getNodeSettings();
 		list.add(settingCategory);

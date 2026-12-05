@@ -28,6 +28,6 @@ public class Debris extends Service {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		return Utils.listAdd(super.getNodeSettings(), SettingCategory.createSettingCategory("debris", "Debris", 7, 3));
+		return Utils.listAdd(super.getNodeSettings(), SettingCategory.createSettingCategory(Debris.class, "Debris", 7, 3));
 	}
 }

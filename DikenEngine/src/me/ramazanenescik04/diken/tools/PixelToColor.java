@@ -23,6 +23,15 @@ public class PixelToColor {
 		return (color >> 24) & 0xff;
 	}
 	
+	public static int[] toRGB(int color) {
+		return new int[] {
+				(color >> 24) & 0xff,
+				(color >> 16) & 0xff,
+				(color >> 8) & 0xff,
+				(color >> 0) & 0xff
+		};
+	}
+	
 	public static int toColor(int alpha, int red, int green, int blue) {
 		return (alpha << 24) | (red << 16) | (green << 8) | blue;
 	}
@@ -176,5 +185,4 @@ public class PixelToColor {
 			default: return 0xff000000;
 		}
 	}
-
 }

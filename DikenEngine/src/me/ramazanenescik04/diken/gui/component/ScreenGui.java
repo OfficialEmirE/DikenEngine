@@ -83,21 +83,35 @@ public class ScreenGui extends BaseScreenGui {
 	private void sendMousePosition(int x, int y, int clicked) {
 		for (var descendant : this.getDescendants()) {
 			if (descendant instanceof GuiComponent component) {
-				if (!(component.isActive() || component.isVisible())) continue;
+				if (!component.isActive() || !component.isVisible()) continue;
 				var hitbox = component.getAbsoluteBounds();
-				
-				component.mouseGetInfo(x - hitbox.getX(), y - hitbox.getY(), hitbox.intersects(new Hitbox(x, y)));
+				component.handleMousePosition(x - hitbox.getX(), y - hitbox.getY());
+				boolean isTouch = hitbox.intersects(new Hitbox(x, y)) && component.isInsideAncestorClips(x, y);
+				component.mouseGetInfo(x - hitbox.getX(), y - hitbox.getY(), isTouch);
 			}
 		}
 	}
 	
 	private void sendMouseClicked(int x, int y, int clicked) {
-		for (var descendant : this.getDescendants()) {
-			if (descendant instanceof GuiComponent component) {
-				if (!(component.isActive() || component.isVisible())) continue;
+		var descendants = this.getDescendants();
+		GuiComponent dragTarget = null;
+		for (var descendant : descendants) {
+			if (descendant instanceof GuiComponent component && component.isDraggable()
+					&& component.isActive() && component.isVisible()) {
 				var hitbox = component.getAbsoluteBounds();
-				
-				component.mouseClicked(x - hitbox.getX(), y - hitbox.getY(), clicked, hitbox.intersects(new Hitbox(x, y)));
+				if (hitbox.intersects(new Hitbox(x, y)) && component.isInsideAncestorClips(x, y)) {
+					dragTarget = component;
+				}
+			}
+		}
+
+		for (var descendant : descendants) {
+			if (descendant instanceof GuiComponent component) {
+				if (!component.isActive() || !component.isVisible()) continue;
+				var hitbox = component.getAbsoluteBounds();
+				boolean isTouch = hitbox.intersects(new Hitbox(x, y)) && component.isInsideAncestorClips(x, y);
+				component.handleMouseClick(clicked, isTouch, component == dragTarget);
+				component.mouseClicked(x - hitbox.getX(), y - hitbox.getY(), clicked, isTouch);
 			}
 		}
 	}
@@ -126,7 +140,7 @@ public class ScreenGui extends BaseScreenGui {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("ScreenGui", "ScreenGui", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(15, 1));
+		var key = new SettingCategory.SettingKey(ScreenGui.class, "ScreenGui", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(15, 1));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)

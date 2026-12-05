@@ -314,13 +314,15 @@ public class Lighting extends Service {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("lighting", "Lighting", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(10, 1));
+		var key = new SettingCategory.SettingKey(Lighting.class, "Lighting", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(10, 1));
 
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
 				.addSetting(new Setting<Sky>("Sky", sky, Sky.class, EnumSettingType.OBJECT_SELECT).addChangeListener(this::setSky))
-				.addSetting(new Setting<Boolean>("Lighting Enabled", lightingEnabled, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setLightingEnabled))
-				.addSetting(new Setting<Integer>("Ambient Color", ambientColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setAmbientColor));
+				.addSetting(new Setting<Boolean>("LightingEnabled", lightingEnabled, Boolean.class, EnumSettingType.CHECK_BOX)
+						.addChangeListener(this::setLightingEnabled)
+						.setDescription("WARNING: This setting may slow down your game"))
+				.addSetting(new Setting<Integer>("AmbientColor", ambientColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setAmbientColor));
 
 		var list = super.getNodeSettings();
 		list.add(settingCategory);

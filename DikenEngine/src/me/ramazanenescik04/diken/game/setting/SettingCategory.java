@@ -3,6 +3,7 @@ package me.ramazanenescik04.diken.game.setting;
 import java.util.Collection;
 import java.util.List;
 
+import me.ramazanenescik04.diken.game.Node;
 import me.ramazanenescik04.diken.resource.ArrayBitmap;
 import me.ramazanenescik04.diken.resource.Bitmap;
 import me.ramazanenescik04.diken.resource.ResourceLocator;
@@ -34,16 +35,26 @@ public class SettingCategory {
 		return category;
 	}
 	
+	@Deprecated
 	public static SettingCategory createSettingCategory(String id, String category, Bitmap image) {
+		return createSettingCategory(Node.class, category, image);
+	}
+	
+	@Deprecated
+	public static SettingCategory createSettingCategory(String id, String category, int x, int y) {
+		return createSettingCategory(id, category, ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(x, y));
+	}
+	
+	public static SettingCategory createSettingCategory(Class<?> owner, String category, Bitmap image) {
 		if (image == null) {
 			image = ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(12, 3);
 		}
 		
-		return createSettingCategory(new SettingKey(id, category, image));
+		return createSettingCategory(new SettingKey(owner, category, image));
 	}
 	
-	public static SettingCategory createSettingCategory(String id, String category, int x, int y) {
-		return createSettingCategory(id, category, ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(x, y));
+	public static SettingCategory createSettingCategory(Class<?> owner, String category, int x, int y) {
+		return createSettingCategory(owner, category, ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(x, y));
 	}
 	
 	public static List<SettingCategory> addList(List<SettingCategory> list, SettingCategory category) {
@@ -59,19 +70,34 @@ public class SettingCategory {
 		return key;
 	}
 	
-	public static class SettingKey {
-		private String id;
+	public static class SettingKey {		
+		private Class<?> owner;
 		private Bitmap image;
 		private String category;
 		
+		@Deprecated
 		public SettingKey(String id, String category, Bitmap image) {
-			this.id = id;
+			this.owner = Node.class;
 			this.image = image;
 			this.category = category;
 		}
 		
+		public SettingKey(Class<?> id, String category, Bitmap image) {
+			this.owner = id;
+			this.image = image;
+			this.category = category;
+		}
+		
+		/**
+		 * @apiNote otomatik olarak <code>getOwner().getName()</code> kullanır.
+		 * @return
+		 */
 		public String getId() {
-			return id;
+			return owner.getName();
+		}
+		
+		public Class<?> getOwner() {
+			return owner;
 		}
 		
 		public Bitmap getImage() {
@@ -87,12 +113,12 @@ public class SettingCategory {
 			if (this == obj) return true;
 			if (obj == null || getClass() != obj.getClass()) return false;
 			SettingKey other = (SettingKey) obj;
-			return id.equals(other.id);
+			return owner.isAssignableFrom(other.owner);
 		}
 		
 		@Override
 		public int hashCode() {
-			return java.util.Objects.hash(id, image, category);
+			return java.util.Objects.hash(owner, image, category);
 		}
 	}
 }

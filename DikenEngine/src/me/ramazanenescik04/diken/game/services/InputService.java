@@ -61,7 +61,7 @@ public class InputService extends Service {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("inputService", "InputService", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(0, 3));
+		var key = new SettingCategory.SettingKey(InputService.class, "InputService", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(0, 3));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key);

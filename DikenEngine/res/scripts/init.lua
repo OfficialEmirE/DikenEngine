@@ -30,11 +30,17 @@ end
 
 local function modifyMetatable(javaObj)
     if javaObj == nil then return nil end
-    
-    if type(javaObj) == "table" and javaObj._javaRef ~= nil then
+
+    -- LuaCoerce already returns Maps, collections and arrays as Lua tables.
+    -- Keep those tables native so ipairs, pairs, length and writes keep working.
+    if type(javaObj) == "table" then return javaObj end
+    if type(javaObj) ~= "userdata" then return javaObj end
+
+    local userdataMetatable = getmetatable(javaObj)
+    if type(userdataMetatable) == "table" and userdataMetatable.__dikenEnum then
         return javaObj
     end
-
+    
     local proxy = {
         _javaRef = javaObj
     }

@@ -85,11 +85,11 @@ public class AlphaPickBar extends GuiComponent {
     
     @Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("alphaPickBar", "AlphaPickBar", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(15, 3));
+		var key = new SettingCategory.SettingKey(AlphaPickBar.class, "AlphaPickBar", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(15, 3));
 		var settingCategory = 
 				SettingCategory.createSettingCategory(key)
-				.addSetting(new Setting<Integer>("Selected Alpha", this.selectedAlpha, 0, 255, Integer.class, EnumSettingType.SLIDER).addChangeListener(this::setSelectedAlpha))
-				.addSetting(new Setting<Integer>("Base Color", this.baseColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setBaseColor));
+				.addSetting(new Setting<Integer>("SelectedAlpha", this.selectedAlpha, 0, 255, Integer.class, EnumSettingType.SLIDER).addChangeListener(this::setSelectedAlpha))
+				.addSetting(new Setting<Integer>("BaseColor", this.baseColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setBaseColor));
 		
 		var list = super.getNodeSettings();
 		list.add(settingCategory);

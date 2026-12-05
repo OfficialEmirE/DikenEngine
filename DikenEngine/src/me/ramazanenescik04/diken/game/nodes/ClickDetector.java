@@ -77,7 +77,7 @@ public class ClickDetector extends Node {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		return Utils.listAdd(super.getNodeSettings(), SettingCategory.createSettingCategory("clickDetector", "ClickDetector", 7, 2)
+		return Utils.listAdd(super.getNodeSettings(), SettingCategory.createSettingCategory(ClickDetector.class, "ClickDetector", 7, 2)
 				.addSetting(new Setting<>("Enable", active, Boolean.class, EnumSettingType.CHECK_BOX)
 						.addChangeListener(this::setActive)));
 	}

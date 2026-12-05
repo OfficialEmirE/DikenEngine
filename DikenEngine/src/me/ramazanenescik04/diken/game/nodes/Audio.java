@@ -136,10 +136,10 @@ public class Audio extends Node {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("audio", "Audio", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(11, 1));
+		var key = new SettingCategory.SettingKey(Audio.class, "Audio", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(11, 1));
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
-				.addSetting(new Setting<String>("Sound ID", resourceID, String.class, EnumSettingType.RESOURCE_SELECT).addChangeListener(this::setSound))
+				.addSetting(new Setting<String>("SoundID", resourceID, String.class, EnumSettingType.RESOURCE_SELECT).addChangeListener(this::setSound))
 				.addSetting(new Setting<Boolean>("Playing", isPlaying(), Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::playAudio))
 				.addSetting(new Setting<Boolean>("Loop", isLoop(), Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setLoop))
 				.addSetting(new Setting<Float>("Volume", getVolume(), Float.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setVolume))

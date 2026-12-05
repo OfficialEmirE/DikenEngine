@@ -115,7 +115,7 @@ public class Sky extends Instance {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("sky", "Sky", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(3, 1));
+		var key = new SettingCategory.SettingKey(Sky.class, "Sky", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(3, 1));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)

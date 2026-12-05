@@ -102,13 +102,13 @@ public class ColorPickBar extends GuiComponent {
     
     @Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("colorPickBar", "ColorPickBar", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(14, 3));
+		var key = new SettingCategory.SettingKey(ColorPickBar.class, "ColorPickBar", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(14, 3));
 		var settingCategory = 
 				SettingCategory.createSettingCategory(key)
-						.addSetting(new Setting<Integer>("Selector X", this.selectorX, 0, 255, Integer.class,
+						.addSetting(new Setting<Integer>("SelectorX", this.selectorX, 0, 255, Integer.class,
 								EnumSettingType.SLIDER).addChangeListener(
 										e -> this.selectorX = e * (this.getAbsoluteBounds().getWidth() - 3) / 255))
-				.addSetting(new Setting<Integer>("Selected Color", this.selectedColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setSelectedColor));
+				.addSetting(new Setting<Integer>("SelectedColor", this.selectedColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setSelectedColor));
 		
 		var list = super.getNodeSettings();
 		list.add(settingCategory);

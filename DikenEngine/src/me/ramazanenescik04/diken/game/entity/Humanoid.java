@@ -177,13 +177,13 @@ public class Humanoid extends Part {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("humanoid", "Humanoid", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(2, 1));
+		var key = new SettingCategory.SettingKey(Humanoid.class, "Humanoid", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(2, 1));
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
-				.addSetting(new Setting<Boolean>("Can Move", canMove, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setCanMove))
+				.addSetting(new Setting<Boolean>("CanMove", canMove, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setCanMove))
 				.addSetting(new Setting<Float>("Speed", speed, Float.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setSpeed))
 				.addSetting(new Setting<Integer>("Health", health, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setHealth))
-				.addSetting(new Setting<Integer>("Max Health", maxHealth, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setMaxHealth));
+				.addSetting(new Setting<Integer>("MaxHealth", maxHealth, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setMaxHealth));
 		
 		var list = super.getNodeSettings();
 		list.add(settingCategory);

@@ -42,6 +42,9 @@ public class Model extends Instance {
 		OnReplaceDescendant.Connect((_) -> {
 			this.recalculateAABB();
 		});
+		OnParentChangedDescendant.Connect((_) -> {
+			this.recalculateAABB();
+		});
 		
 		this.setSolid(false);
 	}
@@ -93,7 +96,7 @@ public class Model extends Instance {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("model", "Model", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(7, 1));
+		var key = new SettingCategory.SettingKey(Model.class, "Model", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(7, 1));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key);

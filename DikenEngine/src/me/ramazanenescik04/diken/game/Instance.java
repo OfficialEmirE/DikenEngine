@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import me.ramazanenescik04.diken.game.event.Event;
+import me.ramazanenescik04.diken.game.io.Tag;
 import me.ramazanenescik04.diken.game.setting.EnumSettingType;
 import me.ramazanenescik04.diken.game.setting.Setting;
 import me.ramazanenescik04.diken.game.setting.SettingCategory;
@@ -29,6 +30,7 @@ public abstract class Instance extends Node {
     
     protected Hitbox aabb = null;
     private int color = 0xFFFFFFFF; // Varsayılan Beyaz
+    private float transparency;
     
     protected boolean solid = true;
     protected boolean anchored = false;
@@ -93,7 +95,8 @@ public abstract class Instance extends Node {
                 	screenY -= viewport.getY();
                 }
                 
-                btp.blendDraw(myTexture.rotate(rotation), screenX, screenY, color);
+                btp.blendDraw(myTexture.rotate(rotation), screenX, screenY, color,
+						Math.round((1.0f - transparency) * 255));
                 
                 if (debug && this instanceof Instance instance && instance.hasAABB()) {
                     Hitbox globalBox = instance.getGlobalAABB();
@@ -265,6 +268,15 @@ public abstract class Instance extends Node {
 		this.color = color;
 	}
 
+	public float getTransparency() {
+		return transparency;
+	}
+
+	public void setTransparency(float transparency) {
+		this.transparency = Float.isFinite(transparency)
+				? Math.max(0.0f, Math.min(1.0f, transparency)) : 0.0f;
+	}
+
 	public List<Instance> findInArea(Hitbox area) {
 		List<Instance> result = new ArrayList<>();
 		
@@ -296,7 +308,7 @@ public abstract class Instance extends Node {
     public List<SettingCategory> getNodeSettings() {
         var list = super.getNodeSettings();
 
-        var key = new SettingCategory.SettingKey("instance", "Instance", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(0, 1));
+        var key = new SettingCategory.SettingKey(Instance.class, "Instance", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(0, 1));
         var settingCategory = SettingCategory
                 .createSettingCategory(key)
                 .addSetting(new Setting<>("X", x, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setX))
@@ -306,7 +318,8 @@ public abstract class Instance extends Node {
 						EnumSettingType.LIST_SELECT).addChangeListener(this::setRenderType))
 				.addSetting(new Setting<>("Solid", solid, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setSolid))
 				.addSetting(new Setting<>("Anchored", anchored, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setAnchored))
-				.addSetting(new Setting<>("Color", color, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setColor));
+				.addSetting(new Setting<>("Color", color, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setColor))
+				.addSetting(new Setting<>("Transparency", transparency, Float.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setTransparency));
         
         if (this.aabb != null) {
 			settingCategory.addSetting(new Setting<Integer>("Width", aabb.getWidth(), Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(val -> {
@@ -337,6 +350,7 @@ public abstract class Instance extends Node {
 		copy.scaleY = this.scaleY;
 		copy.rotation = this.rotation;
 		copy.color = this.color;
+		copy.transparency = this.transparency;
 		copy.solid = this.solid;
 		copy.anchored = this.anchored;
 		copy.renderType = this.renderType;
@@ -388,5 +402,17 @@ public abstract class Instance extends Node {
 		this.solid = in.readBoolean();
 		this.anchored = in.readBoolean();
 		this.renderType = RenderType.valueOf(in.readUTF());
+	}
+
+	@Override
+	public void saveNodeData(Tag.Compound tag) {
+		super.saveNodeData(tag);
+		tag.putFloat("transparency", transparency);
+	}
+
+	@Override
+	public void loadNodeData(Tag.Compound tag) {
+		super.loadNodeData(tag);
+		setTransparency(tag.getFloat("transparency", 0.0f));
 	}
 }

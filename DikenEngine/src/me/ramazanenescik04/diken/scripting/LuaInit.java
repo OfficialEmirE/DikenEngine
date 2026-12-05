@@ -22,7 +22,7 @@ import me.ramazanenescik04.diken.gui.component.Text;
 import me.ramazanenescik04.diken.input.InputHandler;
 import me.ramazanenescik04.diken.resource.EnumResource;
 
-import static org.luaj.vm2.lib.jse.CoerceJavaToLua.*;
+import me.ramazanenescik04.diken.scripting.coerce.LuaCoerce;
 
 public class LuaInit {
 	
@@ -64,7 +64,7 @@ public class LuaInit {
 	
 	public static void initClasses(Globals globals) {
 		initClasses().entrySet().forEach(e -> {
-			globals.set(e.getKey(), coerce(e.getValue()));
+			globals.set(e.getKey(), LuaCoerce.coerce(e.getValue()));
 		});
 	}
 
@@ -72,7 +72,7 @@ public class LuaInit {
 		LuaTable enumTable = new LuaTable();
 		
 		initEnums().entrySet().forEach(e -> {
-			enumTable.set(e.getKey(), coerce(e.getValue()));
+			enumTable.set(e.getKey(), LuaCoerce.coerce(e.getValue()));
 		});
 		
 		globals.set("Enum", enumTable);

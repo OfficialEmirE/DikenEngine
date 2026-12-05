@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 
 import me.ramazanenescik04.diken.DikenEngine;
 import me.ramazanenescik04.diken.game.Node;
+import me.ramazanenescik04.diken.game.io.Tag;
 import me.ramazanenescik04.diken.game.World;
 import me.ramazanenescik04.diken.game.event.Event;
 import me.ramazanenescik04.diken.game.setting.EnumSettingType;
@@ -37,6 +38,10 @@ public abstract class GuiComponent extends Node {
 	
 	protected boolean visible = true;
 	protected boolean active = true;
+	private boolean draggable;
+	private boolean dragging;
+	private int lastMouseX;
+	private int lastMouseY;
 
 	public GuiComponent(double scaleX, int offsetX, double scaleY, int offsetY,
 	                     double scaleWidth, int offsetWidth, double scaleHeight, int offsetHeight) {
@@ -84,6 +89,38 @@ public abstract class GuiComponent extends Node {
 	protected void mouseGetInfo(int x, int y, boolean isTouch) {
 	}
 
+	void handleMousePosition(int x, int y) {
+		Hitbox bounds = getAbsoluteBounds();
+		int mouseX = bounds.getX() + x;
+		int mouseY = bounds.getY() + y;
+		if (dragging) {
+			var engine = DikenEngine.getEngine();
+			if (engine == null || engine.input == null || !engine.input.isMouseDown(0)) {
+				dragging = false;
+			} else {
+				position = new UDim2(
+						position.x.scale, position.x.offset + mouseX - lastMouseX,
+						position.y.scale, position.y.offset + mouseY - lastMouseY);
+			}
+		}
+		lastMouseX = mouseX;
+		lastMouseY = mouseY;
+	}
+
+	void handleMouseClick(int button, boolean isTouch, boolean dragTarget) {
+		if (draggable && active && button == 0 && isTouch && dragTarget) dragging = true;
+	}
+
+	boolean isInsideAncestorClips(int x, int y) {
+		for (Node ancestor = getParent(); ancestor != null; ancestor = ancestor.getParent()) {
+			if (ancestor instanceof Panel panel && panel.isClipsDescendants()
+					&& !panel.getAbsoluteBounds().intersects(new Hitbox(x, y))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	public void setVisible(boolean visible) {
 		this.visible = visible;
 	}
@@ -122,6 +159,15 @@ public abstract class GuiComponent extends Node {
 	
 	public boolean isActive() {
 		return active;
+	}
+
+	public boolean isDraggable() {
+		return draggable;
+	}
+
+	public void setDraggable(boolean draggable) {
+		this.draggable = draggable;
+		if (!draggable) dragging = false;
 	}
 
 	@Override
@@ -229,7 +275,7 @@ public abstract class GuiComponent extends Node {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("guiComponent", "GuiComponent", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(15, 1));
+		var key = new SettingCategory.SettingKey(GuiComponent.class, "GuiComponent", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(15, 1));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
@@ -240,7 +286,8 @@ public abstract class GuiComponent extends Node {
 					this.setSize(toUDim2(e));
 				}))
 				.addSetting(new Setting<Boolean>("Visible", this.visible, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setVisible))
-				.addSetting(new Setting<Boolean>("Active", this.active, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setActive));
+				.addSetting(new Setting<Boolean>("Active", this.active, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setActive))
+				.addSetting(new Setting<Boolean>("Draggable", this.draggable, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setDraggable));
 		
 		var list = super.getNodeSettings();
 		list.add(settingCategory);
@@ -324,6 +371,18 @@ public abstract class GuiComponent extends Node {
 		this.active = in.readBoolean();
 		this.listeners = new ArrayList<>();
 		this.prevBounds = getAbsoluteBounds();
+	}
+
+	@Override
+	public void saveNodeData(Tag.Compound tag) {
+		super.saveNodeData(tag);
+		tag.putBoolean("draggable", draggable);
+	}
+
+	@Override
+	public void loadNodeData(Tag.Compound tag) {
+		super.loadNodeData(tag);
+		setDraggable(tag.getBoolean("draggable", false));
 	}
 
 	private static void writeUDim2(DataOutputStream out, UDim2 value) throws IOException {

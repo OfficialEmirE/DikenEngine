@@ -118,13 +118,13 @@ public class ColorPickBox extends GuiComponent {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("colorPickBox", "ColorPickBox", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(15, 2));
+		var key = new SettingCategory.SettingKey(ColorPickBox.class, "ColorPickBox", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(15, 2));
 		var settingCategory = 
 				SettingCategory.createSettingCategory(key)
-				.addSetting(new Setting<Integer>("Selected X", this.selectedX, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(e -> this.selectedX = e))
-				.addSetting(new Setting<Integer>("Selected Y", this.selectedY, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(e -> this.selectedY = e))
-				.addSetting(new Setting<Integer>("Selected Color", this.selectedColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setSelectedColor))
-				.addSetting(new Setting<Integer>("Hue Color", PixelToColor.hsvToRgb(hueColor, 0, 0), Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setHueColor));
+				.addSetting(new Setting<Integer>("SelectedX", this.selectedX, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(e -> this.selectedX = e))
+				.addSetting(new Setting<Integer>("SelectedY", this.selectedY, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(e -> this.selectedY = e))
+				.addSetting(new Setting<Integer>("SelectedColor", this.selectedColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setSelectedColor))
+				.addSetting(new Setting<Integer>("HueColor", PixelToColor.hsvToRgb(hueColor, 0, 0), Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setHueColor));
 		
 		var list = super.getNodeSettings();
 		list.add(settingCategory);

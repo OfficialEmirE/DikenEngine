@@ -36,7 +36,7 @@ public class BindableEvent extends Node {
 	@Override
 	public List<SettingCategory> getNodeSettings() {
 		var settingCategory = SettingCategory
-				.createSettingCategory("bindableNode", "BindableNode", 8, 2);
+				.createSettingCategory(BindableEvent.class, "BindableEvent", 8, 2);
 		
 		var list = super.getNodeSettings();
 		list.add(settingCategory);

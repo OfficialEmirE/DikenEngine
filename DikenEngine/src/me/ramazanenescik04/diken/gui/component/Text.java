@@ -176,12 +176,12 @@ public class Text extends GuiComponent {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("text", "Text", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(6, 2));
+		var key = new SettingCategory.SettingKey(Text.class, "Text", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(6, 2));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
 				.addSetting(new Setting<>("Text", this.text, String.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setText))
-				.addSetting(new Setting<>("Text Position", this.textPosition, TextPosition.values(), TextPosition.class,
+				.addSetting(new Setting<>("TextPosition", this.textPosition, TextPosition.values(), TextPosition.class,
 						EnumSettingType.LIST_SELECT).addChangeListener(this::setTextPosition))
 				.addSetting(new Setting<>("Color", this.color, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setColor))
 				.addSetting(new Setting<>("Font", this.font.getKey(), String.class, EnumSettingType.RESOURCE_SELECT).addChangeListener(this::setFont));

@@ -18,16 +18,21 @@ import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeCellRenderer;
 import javax.swing.tree.TreePath;
 
+import me.ramazanenescik04.diken.DikenEngine;
 import me.ramazanenescik04.diken.game.InstanceList;
 import me.ramazanenescik04.diken.game.Node;
 import me.ramazanenescik04.diken.game.event.Event;
 import me.ramazanenescik04.diken.game.nodes.Camera;
 import me.ramazanenescik04.diken.game.services.*;
+import me.ramazanenescik04.diken.game.setting.EnumSettingType;
+import me.ramazanenescik04.diken.game.setting.Setting;
+import me.ramazanenescik04.diken.game.setting.SettingCategory;
 import me.ramazanenescik04.diken.resource.ArrayBitmap;
 import me.ramazanenescik04.diken.resource.IOResource;
 import me.ramazanenescik04.diken.resource.ResourceLocator;
 import me.ramazanenescik04.diken.scripting.LuaDoc;
 import me.ramazanenescik04.diken.scripting.LuaInit;
+import me.ramazanenescik04.diken.tools.PixelToColor;
 
 public class ObjectBrowserPanel extends BaseEditor {
 	private static final long serialVersionUID = 1L;
@@ -101,6 +106,10 @@ public class ObjectBrowserPanel extends BaseEditor {
                         setText(f.getName());
                         setIcon(getEditorIcon(8, 3));
                     }
+                } else if (object instanceof FieldReference fR) {
+                	var s = fR.setting;
+                	setText(s.getName());
+                    setIcon(getEditorIcon(8, 3));
                 }
 
                 return this;
@@ -194,7 +203,8 @@ public class ObjectBrowserPanel extends BaseEditor {
         return result;
     }
 
-    private void onClassSelected() {
+	@SuppressWarnings("unchecked")
+	private void onClassSelected() {
         Class<?> clazz = classList.getSelectedValue();
         if (clazz == null) return;
 
@@ -240,6 +250,31 @@ public class ObjectBrowserPanel extends BaseEditor {
                 if (group != null) {
                     group.add(new DefaultMutableTreeNode(f));
                 }
+            }
+            
+            // Settingleri ekle
+            if (Node.class.isAssignableFrom(clazz)) {
+            	try {
+            		Node node = (Node) clazz.getConstructor().newInstance();
+            		node.getNodeSettings().forEach(e -> {
+            			var owner = e.getKey().getOwner();
+            			
+            			if (!Node.class.isAssignableFrom(owner))
+            				return;
+            			
+            			e.getSettings().forEach(j -> {
+            				var reference = new FieldReference((Class<? extends Node>)owner, e, j);
+            				
+            				DefaultMutableTreeNode group = groups.get(owner);
+
+                            if (group != null) {
+                                group.add(new DefaultMutableTreeNode(reference));
+                            }
+            			});
+            		});;
+            	} catch (Exception e) {
+            		DikenEngine.errorLog("Node'un fieldleri generatelenirken bir hata oluştu: ", e);
+            	}
             }
 
             // Methodları tanımlandıkları sınıfa yerleştir
@@ -338,6 +373,49 @@ public class ObjectBrowserPanel extends BaseEditor {
             if (doc != null && !doc.description().isEmpty()) {
                 html.append(doc.description());
             }
+        } else if (selected instanceof FieldReference fR) {
+        	var s = fR.setting;
+        	var defaultValue = s.getDefaultValue();
+            var type = s.getType();
+        	
+            html.append("<b>[").append("Field").append("] ")
+                .append(s.getName())
+                .append(" [")
+                .append(fR.ownerClass.getSimpleName())
+                .append("]")
+                .append("</b><br><br>");
+            
+            
+            
+            html.append("<b>Type:</b> " + type).append("<br>");
+            html.append("<b>Type Class:</b> " + s.getTypeClass().getName()).append("<br>");
+            if (type.equals(EnumSettingType.COLOR_PICKER)) {
+            	int[] rgb = PixelToColor.toRGB((int) defaultValue);
+            	var hexVersion = Integer.toUnsignedString((int) defaultValue, 16);
+            	html.append("<b>Default Value:</b> [%d, %d, %d, %d] (%s)".formatted(
+            			rgb[0],
+            			rgb[1],
+            			rgb[2],
+            			rgb[3],
+            			"0x" + hexVersion))
+            	.append("<br>");
+            } else {
+            	html.append("<b>Default Value:</b> " + defaultValue).append("<br>");
+            }
+            html.append("<b>Is Changeable:</b> " + s.isChangeable()).append("<br>");
+            html.append("<b>Is Default Value:</b> " + s.isDefault()).append("<br>");
+            
+            if (s.isSlider()) {
+            	html.append("<b>Minimun Value:</b> " + s.getMin()).append("<br>");
+            	html.append("<b>Maximun Value:</b> " + s.getMax()).append("<br>");
+            } else if  (s.isListSelect()) {
+            	html.append("<b>Options:</b>").append("<br>");
+            	for (Object obj : s.getOptions()) {
+            		html.append("&nbsp;&nbsp;" + obj).append("<br>");
+            	}
+            }
+            
+            html.append("<br>").append(s.getDescription());
         } else if (selected instanceof Enum<?> e) {
             LuaDoc doc = null;
             try {
@@ -383,6 +461,21 @@ public class ObjectBrowserPanel extends BaseEditor {
 			return (getEditorIcon(12, 3));
 		} else {
 			return (new ImageIcon(node.getNodeSettings().getLast().getKey().getImage().toImage()));
+		}
+	}
+	
+	private class FieldReference {
+		public Class<? extends Node> ownerClass;
+		@SuppressWarnings("unused")
+		public SettingCategory ownerCategory;
+		
+		public Setting<?> setting;
+
+		public FieldReference(Class<? extends Node> ownerClass, SettingCategory ownerCategory, Setting<?> setting) {
+			super();
+			this.ownerClass = ownerClass;
+			this.ownerCategory = ownerCategory;
+			this.setting = setting;
 		}
 	}
 }

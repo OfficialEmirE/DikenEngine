@@ -239,7 +239,7 @@ public class TextField extends GuiComponent {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("textField", "TextField", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(3, 2));
+		var key = new SettingCategory.SettingKey(TextField.class, "TextField", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(3, 2));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)

@@ -231,15 +231,15 @@ public class Button extends GuiComponent {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("button", "Button", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(1, 2));
+		var key = new SettingCategory.SettingKey(Button.class, "Button", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(1, 2));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
 				.addSetting(new Setting<String>("Text", this.text, String.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setText))
-				.addSetting(new Setting<Integer>("Text Color", this.tColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setTextColor))
-				.addSetting(new Setting<Integer>("Button Color", this.bColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setButtonColor))
-				.addSetting(new Setting<String>("Button Icon", this.iconID, String.class, EnumSettingType.RESOURCE_SELECT).addChangeListener(this::setButtonIcon))
-				.addSetting(new Setting<Boolean>("Is Icon Left", this.isIconLeft, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setButtonIconLeft));
+				.addSetting(new Setting<Integer>("TextColor", this.tColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setTextColor))
+				.addSetting(new Setting<Integer>("ButtonColor", this.bColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setButtonColor))
+				.addSetting(new Setting<String>("ButtonIcon", this.iconID, String.class, EnumSettingType.RESOURCE_SELECT).addChangeListener(this::setButtonIcon))
+				.addSetting(new Setting<Boolean>("IsIconLeft", this.isIconLeft, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setButtonIconLeft));
 		
 		var list = super.getNodeSettings();
 		list.add(settingCategory);

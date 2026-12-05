@@ -26,12 +26,12 @@ public class Light extends Instance {
     }
 
     private boolean shadows = true;
-    public int lightColor = 0xFFFFFFFF;
-    public int radius = 150;
-    public float intensity = 1.0f;
+    private int lightColor = 0xFFFFFFFF;
+    private int radius = 150;
+    private float intensity = 1.0f;
 
-    public LightType type = LightType.POINT;
-    public float coneAngle = 45.0f;
+    private LightType type = LightType.POINT;
+    private float coneAngle = 45.0f;
 
     public Light() {
         this("Light");
@@ -116,7 +116,7 @@ public class Light extends Instance {
     public List<SettingCategory> getNodeSettings() {
         var list = super.getNodeSettings();
 
-        var key = new SettingCategory.SettingKey("light", "Light", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(10, 1));
+        var key = new SettingCategory.SettingKey(Light.class, "Light", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(10, 1));
 
         String[] typeOptions = new String[LightType.values().length];
         for (int i = 0; i < typeOptions.length; i++) {
@@ -127,10 +127,10 @@ public class Light extends Instance {
                 .createSettingCategory(key)
                 .addSetting(new Setting<String>("Type", type.name(), typeOptions, String.class, EnumSettingType.LIST_SELECT)
                         .addChangeListener(value -> this.setType(LightType.valueOf(value))))
-                .addSetting(new Setting<Integer>("Light Color", lightColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setLightColor))
+                .addSetting(new Setting<Integer>("LightColor", lightColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setLightColor))
                 .addSetting(new Setting<Integer>("Radius", radius, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setRadius))
                 .addSetting(new Setting<Float>("Intensity", intensity, Float.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setIntensity))
-                .addSetting(new Setting<Float>("Cone Angle", coneAngle, Float.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setConeAngle))
+                .addSetting(new Setting<Float>("ConeAngle", coneAngle, Float.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setConeAngle))
                 .addSetting(new Setting<Boolean>("Shadows", shadows, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setShadows));
 
         list.add(settingCategory);

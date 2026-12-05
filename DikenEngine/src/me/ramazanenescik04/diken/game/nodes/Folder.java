@@ -21,7 +21,7 @@ public class Folder extends Node {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("folder", "Folder", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(6, 1));
+		var key = new SettingCategory.SettingKey(Folder.class, "Folder", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(6, 1));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key);

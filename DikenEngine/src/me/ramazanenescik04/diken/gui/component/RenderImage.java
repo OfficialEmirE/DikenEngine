@@ -104,7 +104,7 @@ public class RenderImage extends GuiComponent {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("renderImage", "RenderImage", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(12, 2));
+		var key = new SettingCategory.SettingKey(RenderImage.class, "RenderImage", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(12, 2));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)

@@ -35,11 +35,11 @@ public class UIService extends Service {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("uiService", "UI", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(15, 1));
+		var key = new SettingCategory.SettingKey(UIService.class, "UI", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(15, 1));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
-				.addSetting(new Setting<>("Allow Draw Bitmap", this.allowDrawBitmap, Boolean.class, EnumSettingType.CHECK_BOX));
+				.addSetting(new Setting<>("AllowDrawBitmap", this.allowDrawBitmap, Boolean.class, EnumSettingType.CHECK_BOX));
 		
 		var list = super.getNodeSettings();
 		list.add(settingCategory);

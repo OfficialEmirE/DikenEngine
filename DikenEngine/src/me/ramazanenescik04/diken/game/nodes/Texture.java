@@ -47,7 +47,7 @@ public class Texture extends ImageNode {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("texture", "Texture", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(1, 1));
+		var key = new SettingCategory.SettingKey(Texture.class, "Texture", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(1, 1));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key);

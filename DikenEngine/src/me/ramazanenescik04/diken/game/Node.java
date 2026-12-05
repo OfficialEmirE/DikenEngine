@@ -10,7 +10,9 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.zip.GZIPInputStream;
@@ -26,7 +28,9 @@ import me.ramazanenescik04.diken.gui.hitbox.Hitbox;
 import me.ramazanenescik04.diken.resource.ArrayBitmap;
 import me.ramazanenescik04.diken.resource.Bitmap;
 import me.ramazanenescik04.diken.resource.ResourceLocator;
+import me.ramazanenescik04.diken.scripting.LuaDoc;
 import me.ramazanenescik04.diken.scripting.Script;
+import me.ramazanenescik04.diken.scripting.coerce.DontCoerce;
 import me.ramazanenescik04.diken.tools.ListAdapter;
 import me.ramazanenescik04.diken.tools.ObservableList;
 import me.ramazanenescik04.diken.tools.Utils;
@@ -48,6 +52,7 @@ public abstract class Node implements Cloneable {
 	public final Event OnInsertDescendant = new Event();
 	public final Event OnReplaceDescendant = new Event();
 	public final Event OnParentChangedDescendant = new Event();
+	public final Event OnPropertyChangedDescendant = new Event();
 	
 	// Default listeners
 	public final Event OnUpdate = new Event();
@@ -265,11 +270,14 @@ public abstract class Node implements Cloneable {
     public void update(World world, DikenEngine engine) {
         // Override edilebilir logic
     	OnUpdate.FireEvent();
+    	
+    	
         
     	// Çocukları güncelle
         for (int i = 0; i < this.children.size(); i++) {
         	Node child = this.children.get(i);
         	if (child.isRemoved()) {
+        		child.invalidateSettings();
         		children.remove(child);
         		continue;
         	}
@@ -407,7 +415,76 @@ public abstract class Node implements Cloneable {
 	    
 	    return null;
 	}
+	
+	// Property özelliği
+	
+	private Map<String, Setting<?>> propertyCache;
+	
+	@DontCoerce
+    public Map<String, Setting<?>> getPropertyMap0() {
+        if (propertyCache == null) {
+            propertyCache = generateNodeSettings();
+        }
 
+        return propertyCache;
+    }
+	
+	@LuaDoc(description = "returns a list of properties that cannot be changed.")
+	public Map<String, Object> getPropertyMap() {
+		Map<String, Object> settings = new HashMap<>();
+
+		getPropertyMap0().entrySet().forEach(e -> {
+			settings.put(e.getKey(), e.getValue().getValue());
+		});
+
+        return Map.copyOf(settings);
+	}
+    
+    private Map<String, Setting<?>> generateNodeSettings() {
+        Map<String, Setting<?>> settings = new HashMap<>();
+
+        this.getNodeSettings().forEach(e -> {
+        	e.getSettings().forEach(j -> {
+        		settings.put(j.getName(), j);
+        	});
+        });
+
+        return settings;
+    }
+	
+    public Object getProperty(String name) {
+        Setting<?> setting = getPropertyMap0().get(name);
+
+        if (setting == null)
+            throw new IllegalArgumentException("Geçersiz property: " + name);
+
+        return setting.getValue();
+    }
+    
+    @SuppressWarnings("unchecked")
+    @DontCoerce
+    public <T> void setProperty(String name, T value) {
+        var property = getPropertyMap0().get(name);
+
+        if (property == null)
+            throw new IllegalArgumentException("Geçersiz property: " + name);
+
+        if (value == null || !property.getTypeClass().isInstance(value))
+            throw new IllegalArgumentException("Property türü yanlış: " + name);
+        
+        var realProperty = ((Setting<T>) property);
+        
+        OnPropertyChanged.FireEvent(realProperty.getValue(), value);
+        notifyAncestors(OnParentChangedDescendant, realProperty.getValue(), value);
+        
+        realProperty.setValue(value);
+    }
+	
+    @DontCoerce
+	public void invalidateSettings() {
+        propertyCache = null;
+    }
+ 
 	/**
 	 * Belirli bir Class tipindeki ilk düğümü döndürür.
 	 */
@@ -597,7 +674,7 @@ public abstract class Node implements Cloneable {
     }
 	
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("default", "Node", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(8, 1));
+		var key = new SettingCategory.SettingKey(Node.class, "Node", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(8, 1));
 		
 		var list = new ArrayList<SettingCategory>();
 		list.add(this.generateDefaultSettings(key));
@@ -609,9 +686,9 @@ public abstract class Node implements Cloneable {
 				.addSetting(new Setting<>("ClassName", getClass().getSimpleName(), String.class, EnumSettingType.UNKNOWN).setChangeable(false))
 				.addSetting(new Setting<>("Name", name, String.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setName))
 				.addSetting(new Setting<>("Parent", parent, Node.class, EnumSettingType.OBJECT_SELECT).addChangeListener(this::setParent))
-				.addSetting(new Setting<>("Debug Renderer", debug, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setDebugRenderer))
+				.addSetting(new Setting<>("DebugRenderer", debug, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setDebugRenderer))
 				.addSetting(new Setting<>("Archivable", archivable, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setArchivable))
-				.addSetting(new Setting<>("Z Index", zIndex, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setZIndex));
+				.addSetting(new Setting<>("ZIndex", zIndex, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setZIndex));
 		return s;
 	}
 	
@@ -697,13 +774,12 @@ public abstract class Node implements Cloneable {
 			}
 			
 			boolean enableScripts = true;
+			boolean containsResources = in.readBoolean();
 			if (version >= 4) {
 				for (EIOptions eiOption : eiOptions) {
 					if (eiOption == EIOptions.Disable_Scripts) {
 						enableScripts = false;
 					} else if (eiOption == EIOptions.Allow_Resources) {
-						boolean containsResources = in.readBoolean();
-
 						if (containsResources) {
 						    int resourceLength = in.readInt();
 						    byte[] resources = in.readNBytes(resourceLength);
@@ -727,7 +803,7 @@ public abstract class Node implements Cloneable {
 		return null;
 	}
 	
-	public static Node loadNode(DataInputStream inStream, int ver) throws IOException {
+	public static Node loadNode(DataInputStream inStream, int ver) throws IOException {		
         String className = inStream.readUTF();
         int childCount = inStream.readInt();
         
@@ -818,7 +894,8 @@ public abstract class Node implements Cloneable {
 
             // 2. Parent bağını kopar
             newNode.parent = null;
-            newNode.children = new ArrayList<>(); 
+            newNode.children = new ArrayList<>();
+            newNode.invalidateSettings();
             
             // Şimdi orijinal liste (this.children) hala dolu, güvenle dönebiliriz:
             for (Node child : this.children) {

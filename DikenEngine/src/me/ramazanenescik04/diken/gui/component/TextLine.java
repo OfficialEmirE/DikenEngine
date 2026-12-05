@@ -217,7 +217,7 @@ public class TextLine extends GuiComponent {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("textLine", "TextLine", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(14, 2));
+		var key = new SettingCategory.SettingKey(TextLine.class, "TextLine", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(14, 2));
 		
 		var settingCategory = SettingCategory.createSettingCategory(key)
 				.addSetting(new Setting<Boolean>("Focused", this.isFocused, Boolean.class, EnumSettingType.CHECK_BOX)
@@ -227,7 +227,7 @@ public class TextLine extends GuiComponent {
 				.addSetting(new Setting<>("Font", this.resource.getKey(), String.class, EnumSettingType.RESOURCE_SELECT)
 						.addChangeListener(this::setFont))
 				.addSetting(
-						new Setting<>("Draw Background", this.drawBackground, Boolean.class, EnumSettingType.CHECK_BOX)
+						new Setting<>("DrawBackground", this.drawBackground, Boolean.class, EnumSettingType.CHECK_BOX)
 								.addChangeListener(e -> this.drawBackground = e));
 
 		var list = super.getNodeSettings();

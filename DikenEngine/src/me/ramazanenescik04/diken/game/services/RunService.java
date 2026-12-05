@@ -80,7 +80,7 @@ public class RunService extends Service {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("runService", "RunService", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(1, 3));
+		var key = new SettingCategory.SettingKey(RunService.class, "RunService", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(1, 3));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)

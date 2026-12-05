@@ -117,15 +117,15 @@ public class ProgressBar extends GuiComponent {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("progressBar", "ProgressBar", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(11, 2));
+		var key = new SettingCategory.SettingKey(ProgressBar.class, "ProgressBar", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(11, 2));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
 				.addSetting(new Setting<Integer>("Value", this.value, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setValue))
-				.addSetting(new Setting<Integer>("Max Value", this.maxValue, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setMaxValue))
-				.addSetting(new Setting<Integer>("First Color", this.color, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setColor))
-				.addSetting(new Setting<Integer>("Second Color", this.color2, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setColor2))
-				.addSetting(new Setting<Integer>("Background Color", this.bgColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setBackgroundColor))
+				.addSetting(new Setting<Integer>("MaxValue", this.maxValue, Integer.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setMaxValue))
+				.addSetting(new Setting<Integer>("FirstColor", this.color, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setColor))
+				.addSetting(new Setting<Integer>("SecondColor", this.color2, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setColor2))
+				.addSetting(new Setting<Integer>("BackgroundColor", this.bgColor, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setBackgroundColor))
 				.addSetting(new Setting<String>("Text", this.text, String.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setText));
 		
 		var list = super.getNodeSettings();

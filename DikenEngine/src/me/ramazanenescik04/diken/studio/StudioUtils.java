@@ -39,7 +39,7 @@ public final class StudioUtils {
     		pluginIcon = ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(6, 3);
     	
     	var pluginSettings = SettingCategory.createSettingCategory(
-    			plugin.info().pluginClass().getName(),
+    			plugin.getClass(),
     			plugin.getName(),
     			pluginIcon
     	);
@@ -49,7 +49,7 @@ public final class StudioUtils {
 	}
 	
 	static void init(StudioPanel studioPanel, DikenEngine engine, JFrame engineWindow) {
-		var engineSettings = SettingCategory.createSettingCategory("engineSettings", "Engine Settings", 1, 3);
+		var engineSettings = SettingCategory.createSettingCategory(DikenEngine.class, "Engine Settings", 1, 3);
 		engineSettings.addSettings(engine.config.getConfig().values());
 		
 		SettingsManager.registerCategory(engineSettings, false);
@@ -75,7 +75,7 @@ public final class StudioUtils {
         DOCKING_THEME.addChangeListener(e -> studioPanel.control.setTheme(e.toLowerCase()));
 
         SettingCategory appearance = SettingCategory
-                .createSettingCategory("appearance", "Appearence", 13, 15)
+                .createSettingCategory(UIManager.class, "Appearence", 13, 15)
                 .addSetting(LOOK_AND_FEEL)
                 .addSetting(DOCKING_THEME)
                 .addSetting(new Setting<>("Draw Grid", studioPanel.drawGrid, Boolean.class, EnumSettingType.CHECK_BOX)
@@ -92,7 +92,7 @@ public final class StudioUtils {
         SettingsManager.registerCategory(appearance, true);
         
         SettingCategory keyMap = SettingCategory
-                .createSettingCategory("keyMap", "Key Map", 0, 3);
+                .createSettingCategory(KeyEvent.class, "Key Map", 0, 3);
         for (var entry : keyMapList.entrySet()) {
         	String langKey = "studio.keymap." + entry.getKey();
         	
@@ -110,7 +110,7 @@ public final class StudioUtils {
         		continue;
         	
         	SettingCategory dockableSettings = SettingCategory
-                    .createSettingCategory(entry.getKey(), dockable.getTitle(), 15, 1);
+                    .createSettingCategory(dockable.getClass(), dockable.getTitle(), 15, 1);
         	
         	dockableSettings.addSettings(settingList);
             SettingsManager.registerCategory(dockableSettings, true);
@@ -120,7 +120,7 @@ public final class StudioUtils {
 	static void reloadGameSettings(World newWorld) {
 		SettingsManager.unregisterCategory("gameSettings");
 		
-		var gameSettings = SettingCategory.createSettingCategory("gameSettings", "Security", 14, 15)
+		var gameSettings = SettingCategory.createSettingCategory(World.class, "Security", 14, 15)
 				.addSetting(new Setting<>("Allow Third Party Resources", newWorld.getRoot().allowThirdPartyResources,
 						Boolean.class, EnumSettingType.CHECK_BOX)
 						.addChangeListener(e -> newWorld.getRoot().allowThirdPartyResources = e));

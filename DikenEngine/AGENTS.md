@@ -30,6 +30,18 @@ Avoid editing bundled third-party code unless the task explicitly requires it.
 - `src/me/ramazanenescik04/diken/studio`: DikenEngine Studio/editor UI.
 - `src/me/ramazanenescik04/diken/tools`: Shared utility classes.
 
+## Project Setup
+
+- This is an Eclipse Java project. `.classpath` currently targets JavaSE-25, uses `src` as the source folder, and writes compiled classes to `bin`.
+- Third-party runtime libraries are stored in `libs/`; resources and platform-native libraries are stored in `res/`.
+- When compiling outside Eclipse, include both `src` and `libs/*` on the classpath. On Windows PowerShell, a full source compile can be run with:
+
+```powershell
+javac -cp "src;libs/*" -d bin (Get-ChildItem -Recurse -File -Filter *.java src | ForEach-Object { $_.FullName })
+```
+
+- Do not commit generated `bin/` output unless a task explicitly requires build artifacts.
+
 ## Coding Guidelines
 
 - Keep changes small, focused, and consistent with nearby code.
@@ -53,12 +65,12 @@ Avoid editing bundled third-party code unless the task explicitly requires it.
 
 ## Build And Verification
 
-This appears to be an Eclipse Java project. Prefer using the project's existing Eclipse configuration when available.
+Prefer using the project's existing Eclipse configuration when available. Keep the Java version and dependency classpath consistent with `.classpath` when compiling manually.
 
-Before finishing code changes, run the most relevant local verification available, for example:
+Before finishing code changes, run the most relevant local verification available. For example, on Windows PowerShell:
 
 ```powershell
-javac -cp src -d bin (Get-ChildItem -Recurse -File -Filter *.java | ForEach-Object { $_.FullName })
+javac -cp "src;libs/*" -d bin (Get-ChildItem -Recurse -File -Filter *.java src | ForEach-Object { $_.FullName })
 ```
 
 If a full compile is not practical, compile the changed files and any directly affected dependencies.

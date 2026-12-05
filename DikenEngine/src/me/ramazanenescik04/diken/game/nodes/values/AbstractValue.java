@@ -61,7 +61,7 @@ public abstract class AbstractValue<T> extends Node {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("value", "Value", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(0, 2));
+		var key = new SettingCategory.SettingKey(AbstractValue.class, "Value", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(0, 2));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)

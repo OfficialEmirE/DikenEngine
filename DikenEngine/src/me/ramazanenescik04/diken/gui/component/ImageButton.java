@@ -69,12 +69,12 @@ public class ImageButton extends Button {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("imageButton", "ImageButton", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(9, 2));
+		var key = new SettingCategory.SettingKey(ImageButton.class, "ImageButton", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(9, 2));
 		
-		var settingCategory = SettingCategory.createSettingCategory(key).addSetting(new Setting<String>("Icon ID",
+		var settingCategory = SettingCategory.createSettingCategory(key).addSetting(new Setting<String>("ImageID",
 				this.textureID, String.class, EnumSettingType.RESOURCE_SELECT)
 				.setDescription(
-						"This \"Icon ID\" should not be confused with the Icon ID on the Button. They are two different things.")
+						"This \"ImageID\" should not be confused with the IconID on the Button. They are two different things.")
 				.addChangeListener(this::setIcon));
 		
 		var list = super.getNodeSettings();

@@ -144,13 +144,13 @@ public class SpriteSheet extends Instance {
 	
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("spriteSheet", "SpriteSheet", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(2, 3));
+		var key = new SettingCategory.SettingKey(SpriteSheet.class, "SpriteSheet", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(2, 3));
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
-				.addSetting(new Setting<>("Animation ID", resourceID, String.class, EnumSettingType.RESOURCE_SELECT).addChangeListener(this::setAnimationID))
-				.addSetting(new Setting<>("Image Type", imageType, ImageType.values(), ImageType.class, EnumSettingType.LIST_SELECT).addChangeListener(this::setImageType))
+				.addSetting(new Setting<>("AnimationID", resourceID, String.class, EnumSettingType.RESOURCE_SELECT).addChangeListener(this::setAnimationID))
+				.addSetting(new Setting<>("ImageType", imageType, ImageType.values(), ImageType.class, EnumSettingType.LIST_SELECT).addChangeListener(this::setImageType))
 				.addSetting(new Setting<>("Playing", playing, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setPlaying))
-				.addSetting(new Setting<>("X Flip", xFlip, Boolean.class, EnumSettingType.CHECK_BOX)
+				.addSetting(new Setting<>("XFlip", xFlip, Boolean.class, EnumSettingType.CHECK_BOX)
 						.addChangeListener(this::setxFlip));
 		
 		var list = super.getNodeSettings();

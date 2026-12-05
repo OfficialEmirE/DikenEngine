@@ -35,6 +35,35 @@ public class Bitmap implements IResource {
 	public int xOffs;
 	public int yOffs;
 	public boolean xFlip = false;
+	private Deque<ClipState> clipStack;
+	private ClipRect clipRect;
+
+	private record ClipRect(int x, int y, int width, int height) {}
+	private record ClipState(ClipRect rect) {}
+
+	public void pushClip(int x, int y, int width, int height) {
+		if (clipStack == null) clipStack = new ArrayDeque<>();
+		clipStack.push(new ClipState(clipRect));
+		int x1 = x + Math.max(0, width);
+		int y1 = y + Math.max(0, height);
+		if (clipRect != null) {
+			x = Math.max(x, clipRect.x);
+			y = Math.max(y, clipRect.y);
+			x1 = Math.min(x1, clipRect.x + clipRect.width);
+			y1 = Math.min(y1, clipRect.y + clipRect.height);
+		}
+		clipRect = new ClipRect(x, y, Math.max(0, x1 - x), Math.max(0, y1 - y));
+	}
+
+	public void popClip() {
+		if (clipStack == null || clipStack.isEmpty()) return;
+		clipRect = clipStack.pop().rect;
+	}
+
+	private int clipLeft() { return clipRect == null ? 0 : Math.max(0, clipRect.x); }
+	private int clipTop() { return clipRect == null ? 0 : Math.max(0, clipRect.y); }
+	private int clipRight() { return clipRect == null ? w : Math.min(w, clipRect.x + clipRect.width); }
+	private int clipBottom() { return clipRect == null ? h : Math.min(h, clipRect.y + clipRect.height); }
 	
 	public Bitmap() {
 		this.w = 1;
@@ -346,6 +375,10 @@ public class Bitmap implements IResource {
 		if (y0 < 0) y0 = 0;
 		if (x1 > w) x1 = w;
 		if (y1 > h) y1 = h;
+		x0 = Math.max(x0, clipLeft());
+		y0 = Math.max(y0, clipTop());
+		x1 = Math.min(x1, clipRight());
+		y1 = Math.min(y1, clipBottom());
 
 		if (xFlip) {
 			for (int y = y0; y < y1; y++) {
@@ -387,6 +420,10 @@ public class Bitmap implements IResource {
 	    if (y0 < 0) y0 = 0;
 	    if (x1 > w) x1 = w;
 	    if (y1 > h) y1 = h;
+	    x0 = Math.max(x0, clipLeft());
+	    y0 = Math.max(y0, clipTop());
+	    x1 = Math.min(x1, clipRight());
+	    y1 = Math.min(y1, clipBottom());
 
 	    for (int y = y0; y < y1; y++) {
 	        int sp = (y - yp) * b.w - xp;
@@ -426,6 +463,10 @@ public class Bitmap implements IResource {
 	// Düzeltilmiş blendDraw metodu
 	// Düzeltilmiş blendDraw metodu
 	public void blendDraw(Bitmap b, int xp, int yp, int col) {
+		blendDraw(b, xp, yp, col, 255);
+	}
+
+	public void blendDraw(Bitmap b, int xp, int yp, int col, int opacity) {
 		b.ensurePixels();
 		
 	    xp += xOffs;
@@ -438,6 +479,10 @@ public class Bitmap implements IResource {
 	    if (y0 < 0) y0 = 0;
 	    if (x1 > w) x1 = w;
 	    if (y1 > h) y1 = h;
+	    x0 = Math.max(x0, clipLeft());
+	    y0 = Math.max(y0, clipTop());
+	    x1 = Math.min(x1, clipRight());
+	    y1 = Math.min(y1, clipBottom());
 
 	    // col renginin bileşenlerini çıkar
 	    int colR = (col >> 16) & 0xff;
@@ -451,7 +496,7 @@ public class Bitmap implements IResource {
 
 	            for (int x = x0; x < x1; x++) {
 	                int c = b.pixels.get(sp - (x - xp));
-	                int a = (c >> 24) & 0xff;
+	                int a = ((c >> 24) & 0xff) * opacity / 255;
 	                
 	                if (a > 0) {
 	                    int srcR = (c >> 16) & 0xff;
@@ -485,7 +530,7 @@ public class Bitmap implements IResource {
 
 	            for (int x = x0; x < x1; x++) {
 	                int c = b.pixels.get(sp + (x - xp));
-	                int a = (c >> 24) & 0xff;
+	                int a = ((c >> 24) & 0xff) * opacity / 255;
 	                
 	                if (a > 0) {
 	                    int srcR = (c >> 16) & 0xff;
@@ -656,7 +701,7 @@ public class Bitmap implements IResource {
 	public void setPixel(int xp, int yp, int color) {
 		xp += xOffs;
 		yp += yOffs;
-		if (xp >= 0 && yp >= 0 && xp < w && yp < h) {
+		if (xp >= clipLeft() && yp >= clipTop() && xp < clipRight() && yp < clipBottom()) {
 			pixels.put(xp + yp * w, color);
 		}
 	}
@@ -685,6 +730,10 @@ public class Bitmap implements IResource {
 		if (y0 < 0) y0 = 0;
 		if (x1 >= w) x1 = w - 1;
 		if (y1 >= h) y1 = h - 1;
+		x0 = Math.max(x0, clipLeft());
+		y0 = Math.max(y0, clipTop());
+		x1 = Math.min(x1, clipRight() - 1);
+		y1 = Math.min(y1, clipBottom() - 1);
 		for (int y = y0; y <= y1; y++) {
 			for (int x = x0; x <= x1; x++) {
 				pixels.put(x + y * w, color);
@@ -707,6 +756,10 @@ public class Bitmap implements IResource {
 		if (y0 < 0) y0 = 0;
 		if (x1 >= w) x1 = w - 1;
 		if (y1 >= h) y1 = h - 1;
+		x0 = Math.max(x0, clipLeft());
+		y0 = Math.max(y0, clipTop());
+		x1 = Math.min(x1, clipRight() - 1);
+		y1 = Math.min(y1, clipBottom() - 1);
 
 		for (int y = y0; y <= y1; y++) {
 			for (int x = x0; x <= x1; x++) {

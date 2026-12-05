@@ -87,7 +87,7 @@ public class Game extends AbstractService {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("workspace", "Workspace", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(9, 1));
+		var key = new SettingCategory.SettingKey(Workspace.class, "Workspace", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(9, 1));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key);

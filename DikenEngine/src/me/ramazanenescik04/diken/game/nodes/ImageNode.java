@@ -87,12 +87,12 @@ public abstract class ImageNode extends Instance {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("imageNode", "ImageNode", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(1, 1));
+		var key = new SettingCategory.SettingKey(ImageNode.class, "ImageNode", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(1, 1));
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
-				.addSetting(new Setting<>("Texture ID", resourceID, String.class, EnumSettingType.RESOURCE_SELECT)
+				.addSetting(new Setting<>("TextureID", resourceID, String.class, EnumSettingType.RESOURCE_SELECT)
 						.addChangeListener(this::setTexture))
-				.addSetting(new Setting<>("X Flip", xFlip, Boolean.class, EnumSettingType.CHECK_BOX)
+				.addSetting(new Setting<>("XFlip", xFlip, Boolean.class, EnumSettingType.CHECK_BOX)
 						.addChangeListener(this::setxFlip));
 		
 		var list = super.getNodeSettings();

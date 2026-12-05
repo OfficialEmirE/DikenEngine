@@ -39,7 +39,7 @@ public abstract class Service extends AbstractService {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("service", "Service", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(1, 3));
+		var key = new SettingCategory.SettingKey(Service.class, "Service", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(1, 3));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key);

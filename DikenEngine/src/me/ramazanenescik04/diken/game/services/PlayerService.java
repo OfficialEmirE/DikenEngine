@@ -84,7 +84,7 @@ public class PlayerService extends Service {
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {
-		var key = new SettingCategory.SettingKey("playerService", "PlayerService", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(2, 1));
+		var key = new SettingCategory.SettingKey(PlayerService.class, "PlayerService", ((ArrayBitmap) ResourceLocator.getResource("editor_icons")).getBitmap(2, 1));
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
