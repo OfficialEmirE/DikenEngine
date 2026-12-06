@@ -23,6 +23,10 @@ public final class FrameBitmapPool {
 	}
 	
 	public static Bitmap newBitmap(int width, int height) {
+		return newBitmap(width, height, true);
+	}
+
+	public static Bitmap newBitmap(int width, int height, boolean clear) {
 		width = Math.max(1, width);
 		height = Math.max(1, height);
 		
@@ -39,7 +43,7 @@ public final class FrameBitmapPool {
 		}
 		
 		CURSORS.put(key, index + 1);
-		bitmap.clear(0x00000000);
+		if (clear) bitmap.clear(0x00000000);
 		return bitmap;
 	}
 }

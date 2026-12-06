@@ -188,7 +188,8 @@ public class World implements Cloneable {
         if (sceneWidth == width && sceneHeight == height) {
             worldBitmap = sceneBitmap;
         } else {
-            worldBitmap = FrameBitmapPool.newBitmap(width, height);
+            // scaleInto overwrites every pixel, so avoid clearing this full-screen target.
+            worldBitmap = FrameBitmapPool.newBitmap(width, height, false);
             sceneBitmap.scaleInto(worldBitmap);
         }
         

@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.zip.GZIPInputStream;
@@ -78,6 +79,10 @@ public abstract class Node implements Cloneable {
     protected boolean archivable = true; // Kaydedilebilir mi?
     protected boolean removed = false;
     protected int zIndex = 0;
+    
+    private long lastCacheUpdate;
+    private static final long CACHE_INTERVAL = 50_000_000L;
+    private Map<String, Setting<?>> propertyCache, oldPropertyCache;
     
     public enum EIOptions {
     	Disable_Scripts,
@@ -185,7 +190,8 @@ public abstract class Node implements Cloneable {
         notifyAncestors(OnRemoveDescendant, child);
     }
     
-    private void notifyAncestors(Event eventName, Object... datas) {
+    @DontCoerce
+    public void notifyAncestors(Event eventName, Object... datas) {
         var current = this;
         while (current != null) {
         	eventName.FireEvent(datas);
@@ -271,7 +277,33 @@ public abstract class Node implements Cloneable {
         // Override edilebilir logic
     	OnUpdate.FireEvent();
     	
-    	
+    	long now = System.nanoTime();
+
+    	// check property changed
+	    if (propertyCache == null || now - lastCacheUpdate >= CACHE_INTERVAL) {
+	    	oldPropertyCache = propertyCache;
+	        propertyCache = generateNodeSettings();
+	        lastCacheUpdate = now;
+	        
+	        if (oldPropertyCache != null) {
+	        	for (var entry : propertyCache.entrySet()) {
+	                String key = entry.getKey();
+
+	                Setting<?> oldSetting = oldPropertyCache.get(key);
+	                Setting<?> newSetting = entry.getValue();
+
+	                if (oldSetting == null) continue;
+	                
+	                var oldValue = oldSetting.getValue();
+	                var newValue = newSetting.getValue();
+
+	                if (!Objects.deepEquals(oldValue, newValue)) {
+	                	OnPropertyChanged.FireEvent(key, oldValue, newValue);
+	                    notifyAncestors(OnPropertyChangedDescendant, key, oldValue, newValue);
+	                }
+	            }
+	        }
+	    }
         
     	// Çocukları güncelle
         for (int i = 0; i < this.children.size(); i++) {
@@ -418,15 +450,12 @@ public abstract class Node implements Cloneable {
 	
 	// Property özelliği
 	
-	private Map<String, Setting<?>> propertyCache;
-	
 	@DontCoerce
     public Map<String, Setting<?>> getPropertyMap0() {
-        if (propertyCache == null) {
-            propertyCache = generateNodeSettings();
-        }
+		if (propertyCache == null)
+			propertyCache = generateNodeSettings();
 
-        return propertyCache;
+	    return propertyCache;
     }
 	
 	@LuaDoc(description = "returns a list of properties that cannot be changed.")
@@ -474,15 +503,20 @@ public abstract class Node implements Cloneable {
         
         var realProperty = ((Setting<T>) property);
         
-        OnPropertyChanged.FireEvent(realProperty.getValue(), value);
-        notifyAncestors(OnParentChangedDescendant, realProperty.getValue(), value);
-        
+        T oldValue = realProperty.getValue();
+        if (Objects.deepEquals(oldValue, value)) return;
         realProperty.setValue(value);
+        T newValue = realProperty.getValue();
+        if (!Objects.deepEquals(oldValue, newValue)) {
+            OnPropertyChanged.FireEvent(name, oldValue, newValue);
+            notifyAncestors(OnPropertyChangedDescendant, name, oldValue, newValue);
+        }
     }
 	
     @DontCoerce
 	public void invalidateSettings() {
         propertyCache = null;
+        oldPropertyCache = null;
     }
  
 	/**
@@ -894,7 +928,7 @@ public abstract class Node implements Cloneable {
 
             // 2. Parent bağını kopar
             newNode.parent = null;
-            newNode.children = new ArrayList<>();
+            newNode.children = new ObservableList<>();
             newNode.invalidateSettings();
             
             // Şimdi orijinal liste (this.children) hala dolu, güvenle dönebiliriz:

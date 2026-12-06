@@ -63,11 +63,15 @@ class NodeTransferHandler extends TransferHandler {
         TreePath destPath = dl.getPath();
 
         DefaultMutableTreeNode newParentTreeNode;
+        int childIndex = dl.getChildIndex();
         if (destPath == null) {
             newParentTreeNode = (DefaultMutableTreeNode)
                 ((DefaultTreeModel) tree.getModel()).getRoot();
         } else {
             newParentTreeNode = (DefaultMutableTreeNode) destPath.getLastPathComponent();
+            // For an insert drop, path is the parent and childIndex is the
+            // sibling position. For an ON drop, the path is the new parent.
+            if (childIndex < 0) childIndex = newParentTreeNode.getChildCount();
         }
 
         try {
@@ -77,7 +81,8 @@ class NodeTransferHandler extends TransferHandler {
 
             for (DefaultMutableTreeNode draggedNode : draggedNodes) {
                 if (draggedNode.getUserObject() instanceof me.ramazanenescik04.diken.game.Node oyunNode) {
-                    explorer.moveNode(oyunNode, yeniParentOyunNode);
+                    int insertAt = childIndex < 0 ? yeniParentOyunNode.getChildren().size() : childIndex++;
+                    explorer.moveNode(oyunNode, yeniParentOyunNode, insertAt);
                 }
             }
 
@@ -119,7 +124,7 @@ class NodeTransferHandler extends TransferHandler {
         }
 
         for (DefaultMutableTreeNode dragged : draggedNodes) {
-            if (dragged == targetNode || targetNode.isNodeAncestor(dragged)) {
+            if (dragged == targetNode || dragged.isNodeAncestor(targetNode)) {
                 return false;
             }
             // Servisleri taşımayı engelle

@@ -234,7 +234,7 @@ public final class LuaCoerce {
 			String name = key.tojstring();
 			Setting<?> setting = findProperties(target).get(name);
 			if (setting != null) {
-				setProperty(setting, value);
+				setProperty(target, setting, value);
 				return;
 			}
 			Field field = publicField(target.getClass(), name);
@@ -279,22 +279,27 @@ public final class LuaCoerce {
 			if (!key.isstring()) throw new LuaError("Property names must be strings");
 			Setting<?> setting = findProperties(target).get(key.tojstring());
 			if (setting == null) throw new LuaError("Unknown or read-only property: " + key.tojstring());
-			setProperty(setting, value);
+			setProperty(target, setting, value);
 			rawset(key, coerce(setting.getValue()));
 		}
 	}
 
 	@SuppressWarnings({ "rawtypes", "unchecked" })
-	private static void setProperty(Setting setting, LuaValue value) {
+	private static void setProperty(Object target, Setting setting, LuaValue value) {
 		if (!setting.isChangeable()) throw new LuaError("Property is read-only: " + setting.getName());
 		Object converted = toJava(value, setting.getTypeClass());
 		if (converted == null) throw new LuaError("nil cannot be assigned to property: " + setting.getName());
+		if (target instanceof Node node) {
+			node.setProperty(setting.getName(), converted);
+			return;
+		}
+
 		setting.setValue(converted);
 	}
 
 	private static Map<String, Setting<?>> findProperties(Object target) {
 		if (!(target instanceof Node node)) return Map.of();
-		node.invalidateSettings();
+		//node.invalidateSettings();
 		return node.getPropertyMap0();
 	}
 

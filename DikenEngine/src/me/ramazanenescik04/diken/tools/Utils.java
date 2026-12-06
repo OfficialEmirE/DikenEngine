@@ -23,6 +23,8 @@ import javax.swing.JFrame;
 
 import org.json.JSONObject;
 
+import me.ramazanenescik04.diken.DikenEngine;
+
 /**
  * Represents the `Utils` type within the DikenEngine `tools` package.
  */
@@ -115,58 +117,65 @@ public class Utils {
 	}
 
 	public static String getWebData(String uri) {
-		HttpClient client = HttpClient.newHttpClient();
+	    if (DikenEngine.isWeb()) {
+	        return WebBridge.fetchText(uri);
+	    }
 
-		HttpRequest request = HttpRequest.newBuilder()
-				.uri(URI.create(uri))
-				.GET()
-				.build();
+	    HttpClient client = HttpClient.newHttpClient();
+	    HttpRequest request = HttpRequest.newBuilder()
+	            .uri(URI.create(uri))
+	            .GET()
+	            .build();
 
-		HttpResponse<String> response = null;
-		try {
-			response = client.send(request, HttpResponse.BodyHandlers.ofString());
-		} catch (Exception e) {
-			e.printStackTrace();
-			return """
-					{
-						"status": "error",
-						"message": "%s"
-					}
-					""".formatted(e.getMessage());
-		}
-		return response.body();
+	    try {
+	        return client.send(request, HttpResponse.BodyHandlers.ofString()).body();
+	    } catch (Exception e) {
+	        e.printStackTrace();
+	        return """
+	                {
+	                    "status": "error",
+	                    "message": "%s"
+	                }
+	                """.formatted(e.getMessage());
+	    }
 	}
-	
+
 	public static InputStream getWebDataToIS(String uri) {
-		HttpClient client = HttpClient.newHttpClient();
+	    if (DikenEngine.isWeb()) {
+	        return WebBridge.fetchStream(uri);
+	    }
 
-		HttpRequest request = HttpRequest.newBuilder()
-				.uri(URI.create(uri))
-				.GET()
-				.build();
+	    HttpClient client = HttpClient.newHttpClient();
+	    HttpRequest request = HttpRequest.newBuilder()
+	            .uri(URI.create(uri))
+	            .GET()
+	            .build();
 
-		HttpResponse<InputStream> response = null;
-		try {
-			response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
-		} catch (Exception e) {
-			e.printStackTrace();
-			return null;
-		}
-		return response.body();
+	    try {
+	        return client.send(request, HttpResponse.BodyHandlers.ofInputStream()).body();
+	    } catch (Exception e) {
+	        e.printStackTrace();
+	        return null;
+	    }
 	}
-	
+
 	public static JSONObject getWebDataToJSON(String uri) {
-		return new JSONObject(getWebData(uri));
+	    return new JSONObject(getWebData(uri));
 	}
-	
+
 	public static void openPage(URI uri) {
-		if (Desktop.isDesktopSupported()) {
-			try {
-				Desktop.getDesktop().browse(uri);
-			} catch (IOException e) {
-				e.printStackTrace();
-			}
-		}
+	    if (DikenEngine.isWeb()) {
+	        WebBridge.openPage(uri.toString());
+	        return;
+	    }
+
+	    if (Desktop.isDesktopSupported()) {
+	        try {
+	            Desktop.getDesktop().browse(uri);
+	        } catch (IOException e) {
+	            e.printStackTrace();
+	        }
+	    }
 	}
 
 	/**

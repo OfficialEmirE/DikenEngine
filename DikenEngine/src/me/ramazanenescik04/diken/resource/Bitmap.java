@@ -183,16 +183,55 @@ public class Bitmap implements IResource {
 
 		ensurePixels();
 		target.ensurePixels();
+		int[] src = pixels.array();
+		int[] dst = target.pixels.array();
+		if (w == target.w && h == target.h) {
+			System.arraycopy(src, 0, dst, 0, Math.min(src.length, dst.length));
+			target.rewind();
+			return;
+		}
+		if (target.w >= w && target.h >= h) {
+			// Zooming in enlarges the source. Bilinear filtering adds cost without
+			// removing aliasing, so keep this path to a single source-pixel lookup.
+			for (int y = 0; y < target.h; y++) {
+				int sourceRow = (int) ((long) y * h / target.h) * w;
+				int targetRow = y * target.w;
+				for (int x = 0; x < target.w; x++) {
+					dst[targetRow + x] = src[sourceRow + (int) ((long) x * w / target.w)];
+				}
+			}
+			target.rewind();
+			return;
+		}
+		// Bilinear resampling smooths the scene when camera zoom requires
+		// reducing a larger world-space render to the viewport resolution.
 		for (int y = 0; y < target.h; y++) {
-			int sourceY = y * h / target.h;
-			int sourceRow = sourceY * w;
-			int targetRow = y * target.w;
+			double sy = (y + 0.5) * h / target.h - 0.5;
+			int y0 = Math.max(0, Math.min(h - 1, (int) Math.floor(sy)));
+			int y1 = Math.min(h - 1, y0 + 1);
+			float fy = (float) Math.max(0.0, Math.min(1.0, sy - Math.floor(sy)));
+			int row0 = y0 * w, row1 = y1 * w, out = y * target.w;
 			for (int x = 0; x < target.w; x++) {
-				int sourceX = x * w / target.w;
-				target.pixels.put(targetRow + x, pixels.get(sourceRow + sourceX));
+				double sx = (x + 0.5) * w / target.w - 0.5;
+				int x0 = Math.max(0, Math.min(w - 1, (int) Math.floor(sx)));
+				int x1 = Math.min(w - 1, x0 + 1);
+				float fx = (float) Math.max(0.0, Math.min(1.0, sx - Math.floor(sx)));
+				int c00 = src[row0 + x0], c10 = src[row0 + x1];
+				int c01 = src[row1 + x0], c11 = src[row1 + x1];
+				int a = interpolateChannel(c00 >>> 24, c10 >>> 24, c01 >>> 24, c11 >>> 24, fx, fy);
+				int r = interpolateChannel((c00 >>> 16) & 255, (c10 >>> 16) & 255, (c01 >>> 16) & 255, (c11 >>> 16) & 255, fx, fy);
+				int g = interpolateChannel((c00 >>> 8) & 255, (c10 >>> 8) & 255, (c01 >>> 8) & 255, (c11 >>> 8) & 255, fx, fy);
+				int b = interpolateChannel(c00 & 255, c10 & 255, c01 & 255, c11 & 255, fx, fy);
+				dst[out + x] = (a << 24) | (r << 16) | (g << 8) | b;
 			}
 		}
 		target.rewind();
+	}
+
+	private static int interpolateChannel(int c00, int c10, int c01, int c11, float fx, float fy) {
+		float top = c00 + (c10 - c00) * fx;
+		float bottom = c01 + (c11 - c01) * fx;
+		return Math.max(0, Math.min(255, Math.round(top + (bottom - top) * fy)));
 	}
 	
 	public Bitmap rotate(float degress) {
@@ -692,10 +731,19 @@ public class Bitmap implements IResource {
 	    }
 	}
 
-	public void clear(int color) {
-		for (int i = 0; i < pixels.size(); i++) {
-		    pixels.put(i, color);
+	public void multiplyBlendColor(int color) {
+		ensurePixels();
+		int r = (color >>> 16) & 255, g = (color >>> 8) & 255, b = color & 255;
+		int[] data = pixels.array();
+		for (int i = 0; i < w * h; i++) {
+			int pixel = data[i];
+			data[i] = 0xff000000 | (((pixel >>> 16 & 255) * r / 255) << 16)
+					| (((pixel >>> 8 & 255) * g / 255) << 8) | ((pixel & 255) * b / 255);
 		}
+	}
+
+	public void clear(int color) {
+		Arrays.fill(pixels.array(), color);
 	}
 
 	public void setPixel(int xp, int yp, int color) {

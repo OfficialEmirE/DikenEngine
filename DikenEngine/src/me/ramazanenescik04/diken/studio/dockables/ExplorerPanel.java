@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import javax.swing.JScrollPane;
+import javax.swing.JTextField;
 import java.awt.Color;
 import java.awt.Cursor;
 
@@ -88,8 +89,16 @@ public class ExplorerPanel extends DockablePanel {
 		tree.setShowsRootHandles(true);
 		tree.setRootVisible(false);
 		tree.setCellRenderer(new StudioTreeRenderer());
-		tree.getSelectionModel().setSelectionMode(
-                TreeSelectionModel.CONTIGUOUS_TREE_SELECTION);
+		tree.getSelectionModel().setSelectionMode(TreeSelectionModel.DISCONTIGUOUS_TREE_SELECTION);
+		JTextField searchField = new JTextField();
+		searchField.setToolTipText("Search nodes");
+		searchField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+			private void search() { String query = searchField.getText().trim().toLowerCase(); if (query.isEmpty()) return; TreePath path = findMatchingPath(rootTreeNode, query); if (path != null) { tree.expandPath(path.getParentPath()); tree.setSelectionPath(path); tree.scrollPathToVisible(path); } }
+			public void insertUpdate(javax.swing.event.DocumentEvent e) { search(); }
+			public void removeUpdate(javax.swing.event.DocumentEvent e) { search(); }
+			public void changedUpdate(javax.swing.event.DocumentEvent e) { search(); }
+		});
+		add(searchField, BorderLayout.NORTH);
 		setupTreeContextMenu(tree);
 		
 		rebuildExplorer();
@@ -492,6 +501,24 @@ public class ExplorerPanel extends DockablePanel {
 	        suppressRebuild = false;
 	    }
 	    javax.swing.SwingUtilities.invokeLater(() -> rebuildExplorer());
+	}
+
+	public void moveNode(Node node, Node newParent, int index) {
+		if (node == newParent || newParent.isDescendantOf(node)) return;
+		Node oldParent = node.getParent();
+		if (oldParent == null) return;
+		suppressRebuild = true;
+		try {
+			oldParent.removeChild(node);
+			newParent.insertChild(Math.max(0, Math.min(index, newParent.getChildren().size())), node);
+		} finally { suppressRebuild = false; }
+		SwingUtilities.invokeLater(this::rebuildExplorer);
+	}
+
+	private TreePath findMatchingPath(DefaultMutableTreeNode current, String query) {
+		if (current.getUserObject() instanceof Node node && node.getName().toLowerCase().contains(query)) return new TreePath(current.getPath());
+		for (int i = 0; i < current.getChildCount(); i++) { TreePath result = findMatchingPath((DefaultMutableTreeNode) current.getChildAt(i), query); if (result != null) return result; }
+		return null;
 	}
 	
 	private void startRename(DefaultMutableTreeNode treeNode, Node gameNode) {

@@ -4,6 +4,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 
+import me.ramazanenescik04.diken.DikenEngine;
+
 public class ArrayBuffer {
 	private final IntBuffer nativeBuffer;
     public final int[] localArray;
@@ -12,9 +14,7 @@ public class ArrayBuffer {
     public ArrayBuffer(int size) {
         this.size = size;
         this.localArray = new int[size];
-        this.nativeBuffer = ByteBuffer.allocateDirect(size * 4)
-                                      .order(ByteOrder.nativeOrder())
-                                      .asIntBuffer();
+        this.nativeBuffer = createNativeBuffer(size);
     }
 
     public ArrayBuffer(int[] copy) {
@@ -25,9 +25,7 @@ public class ArrayBuffer {
         this.size = copy.length;
         this.localArray = new int[copy.length];
         System.arraycopy(copy, 0, this.localArray, 0, copy.length);
-        this.nativeBuffer = ByteBuffer.allocateDirect(copy.length * 4)
-        		.order(ByteOrder.nativeOrder())
-        		.asIntBuffer();
+        this.nativeBuffer = createNativeBuffer(copy.length);
     }
 
 	public void put(ArrayBuffer copy) {
@@ -68,5 +66,17 @@ public class ArrayBuffer {
 
 	public int[] array() {
 		return localArray;
+	}
+	
+	private static IntBuffer createNativeBuffer(int size) {
+		if (DikenEngine.isWeb()) {
+		    return ByteBuffer.allocate(size * 4)
+		        .order(ByteOrder.nativeOrder())
+		        .asIntBuffer();
+		} else {
+		    return ByteBuffer.allocateDirect(size * 4)
+		        .order(ByteOrder.nativeOrder())
+		        .asIntBuffer();
+		}
 	}
 }

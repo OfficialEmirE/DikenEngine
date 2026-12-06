@@ -28,7 +28,8 @@ public class Workspace extends Service {
 		// Z Index remains the tie-breaker for objects on the same row.
 		List<Node> sortedChildren = new ArrayList<>(getChildren());
 		sortedChildren.sort((first, second) -> {
-			if (first instanceof Instance firstInstance && second instanceof Instance secondInstance) {
+			if (first instanceof Instance firstInstance && second instanceof Instance secondInstance
+					&& firstInstance.isSortByY() && secondInstance.isSortByY()) {
 				int yOrder = Integer.compare(getDepthY(firstInstance), getDepthY(secondInstance));
 				return yOrder != 0 ? yOrder : Integer.compare(first.getZIndex(), second.getZIndex());
 			}

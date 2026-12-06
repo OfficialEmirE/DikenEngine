@@ -37,7 +37,7 @@ public class Model extends Instance {
 			this.recalculateAABB();
 		});
 		OnRemoveDescendant.Connect((_) -> {
-			this.recalculateAABB();
+			this.recalculateAABB();  
 		});
 		OnReplaceDescendant.Connect((_) -> {
 			this.recalculateAABB();
@@ -45,6 +45,7 @@ public class Model extends Instance {
 		OnParentChangedDescendant.Connect((_) -> {
 			this.recalculateAABB();
 		});
+		OnPropertyChangedDescendant.Connect(_ -> this.recalculateAABB());
 		
 		this.setSolid(false);
 	}

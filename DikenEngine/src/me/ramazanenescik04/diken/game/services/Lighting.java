@@ -56,6 +56,20 @@ public class Lighting extends Service {
 		}
 
 		List<Light> lights = workspace.findByClass(Light.class);
+		boolean hasRadialLight = false;
+		int flatLightColor = ambientColor;
+		for (Light light : lights) {
+			if (!light.isVisible()) continue;
+			if (light.getType() == Light.LightType.DIRECTIONAL) {
+				flatLightColor = blendDirectionalColor(flatLightColor, light.getLightColor(), light.getIntensity());
+			} else if (light.getRadius() > 0) {
+				hasRadialLight = true;
+			}
+		}
+		if (!hasRadialLight) {
+			sceneBitmap.multiplyBlendColor(flatLightColor);
+			return;
+		}
 
 		Bitmap lightMap = FrameBitmapPool.newBitmap(sceneBitmap.w, sceneBitmap.h);
 		
@@ -140,6 +154,16 @@ public class Lighting extends Service {
 				lightMap.setPixel(x, y, 0xff000000 | (newR << 16) | (newG << 8) | newB);
 			}
 		}
+	}
+
+	private int blendDirectionalColor(int baseColor, int color, float intensity) {
+		float strength = Math.max(0f, Math.min(1f, intensity));
+		if (strength <= 0f) return baseColor;
+		int r = (int) (((baseColor >>> 16) & 255) + (((color >>> 16) & 255) - ((baseColor >>> 16) & 255)) * strength);
+		int g = (int) (((baseColor >>> 8) & 255) + (((color >>> 8) & 255) - ((baseColor >>> 8) & 255)) * strength);
+		int b = (int) ((baseColor & 255) + ((color & 255) - (baseColor & 255)) * strength);
+		return 0xff000000 | (Math.max(0, Math.min(255, r)) << 16)
+				| (Math.max(0, Math.min(255, g)) << 8) | Math.max(0, Math.min(255, b));
 	}
 
 	private void drawRadialArea(Bitmap lightMap, int cx, int cy, int radius, int color, float intensity,

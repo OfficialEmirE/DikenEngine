@@ -35,6 +35,7 @@ public abstract class Instance extends Node {
     protected boolean solid = true;
     protected boolean anchored = false;
     private RenderType renderType = RenderType.RenderAll;
+    private boolean sortByY = false;
     
     public enum RenderType {
     	InVisible,
@@ -201,6 +202,9 @@ public abstract class Instance extends Node {
 	public void setRenderType(RenderType renderType) {
 		this.renderType = renderType;
 	}
+
+	public boolean isSortByY() { return sortByY; }
+	public void setSortByY(boolean sortByY) { this.sortByY = sortByY; }
     
     public float getRotation() {
 		return rotation;
@@ -318,6 +322,7 @@ public abstract class Instance extends Node {
 						EnumSettingType.LIST_SELECT).addChangeListener(this::setRenderType))
 				.addSetting(new Setting<>("Solid", solid, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setSolid))
 				.addSetting(new Setting<>("Anchored", anchored, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setAnchored))
+				.addSetting(new Setting<>("SortByY", sortByY, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setSortByY))
 				.addSetting(new Setting<>("Color", color, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setColor))
 				.addSetting(new Setting<>("Transparency", transparency, Float.class, EnumSettingType.TEXT_FIELD).addChangeListener(this::setTransparency));
         
@@ -353,6 +358,7 @@ public abstract class Instance extends Node {
 		copy.transparency = this.transparency;
 		copy.solid = this.solid;
 		copy.anchored = this.anchored;
+		copy.sortByY = this.sortByY;
 		copy.renderType = this.renderType;
 		
 		if (this.aabb != null) {
@@ -408,11 +414,13 @@ public abstract class Instance extends Node {
 	public void saveNodeData(Tag.Compound tag) {
 		super.saveNodeData(tag);
 		tag.putFloat("transparency", transparency);
+		tag.putBoolean("sortByY", sortByY);
 	}
 
 	@Override
 	public void loadNodeData(Tag.Compound tag) {
 		super.loadNodeData(tag);
 		setTransparency(tag.getFloat("transparency", 0.0f));
+		sortByY = tag.getBoolean("sortByY", false);
 	}
 }

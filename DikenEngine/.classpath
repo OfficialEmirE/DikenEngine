@@ -12,9 +12,6 @@
 			<attribute name="javadoc_location" value="http://luaj.org/luaj/3.0/api/"/>
 		</attributes>
 	</classpathentry>
-	<classpathentry kind="lib" path="libs/jinput.jar"/>
-	<classpathentry kind="lib" path="libs/lwjgl_util.jar"/>
-	<classpathentry kind="lib" path="libs/lwjgl.jar"/>
 	<classpathentry kind="lib" path="libs/flatlaf-3.7.1.jar"/>
 	<classpathentry kind="lib" path="libs/docking-frames-core.jar"/>
 	<classpathentry kind="lib" path="libs/docking-frames-common.jar"/>

@@ -20,6 +20,7 @@ public class PropertiesPanel extends DockablePanel {
     private ExplorerPanel explorerPanel;
     private JPanel contentPanel;
     private JFrame window;
+    private List<Node> inspectedNodes = List.of();
 
     public PropertiesPanel(ExplorerPanel explorerPanel, JFrame window) {
     	super("properties_id", "studio.windows.properties");
@@ -45,16 +46,12 @@ public class PropertiesPanel extends DockablePanel {
         explorerPanel.addSelectedNodeListener(new ExplorerPanel.SelectedNodeListener() {
 		    @Override
 		    public void onSelectedNode(Node node) {
-		        inspect(node);
+		        // Multi-selection callback below owns the final inspection state.
 		    }
 
 		    @Override
 		    public void onSelectedNodes(List<Node> nodes) {
-		        if (nodes.size() == 1) {
-		            inspect(nodes.get(0));
-		        } else {
-		            inspect(null);
-		        }
+		        inspect(nodes);
 		    }
 		});
     }
@@ -83,15 +80,21 @@ public class PropertiesPanel extends DockablePanel {
     }
 
     public void inspect(Node node) {
-        contentPanel.removeAll();
+        inspect(node == null ? List.of() : List.of(node));
+    }
 
-        if (node == null) {
+    private void inspect(List<Node> nodes) {
+        contentPanel.removeAll();
+		inspectedNodes = nodes == null ? List.of() : List.copyOf(nodes);
+		if (inspectedNodes.isEmpty()) {
             contentPanel.revalidate();
             contentPanel.repaint();
             return;
         }
+		Node node = inspectedNodes.get(0);
+		for (Node selected : inspectedNodes) if (selected.getClass() != node.getClass()) { contentPanel.revalidate(); contentPanel.repaint(); return; }
 
-        List<SettingCategory> categories = node.getNodeSettings();
+        List<SettingCategory> categories = commonCategories(node.getNodeSettings(), inspectedNodes);
 
         for (int i = (categories.size() - 1); i >= 0; i--) {
         	var category = categories.get(i);
@@ -120,6 +123,25 @@ public class PropertiesPanel extends DockablePanel {
         contentPanel.revalidate();
         contentPanel.repaint();
     }
+
+    private List<SettingCategory> commonCategories(List<SettingCategory> categories, List<Node> nodes) {
+		List<SettingCategory> result = new java.util.ArrayList<>();
+		for (SettingCategory category : categories) {
+			SettingCategory common = SettingCategory.createSettingCategory(category.getKey());
+			for (Setting<?> setting : category.getSettings()) if (isCommonSetting(category, setting, nodes)) common.addSetting(setting);
+			if (!common.getSettings().isEmpty()) result.add(common);
+		}
+		return result;
+	}
+
+	private boolean isCommonSetting(SettingCategory category, Setting<?> setting, List<Node> nodes) {
+		for (int i = 1; i < nodes.size(); i++) {
+			boolean found = nodes.get(i).getNodeSettings().stream().filter(c -> c.getKey().equals(category.getKey()))
+				.flatMap(c -> c.getSettings().stream()).anyMatch(s -> s.getName().equals(setting.getName()) && s.getTypeClass().equals(setting.getTypeClass()) && s.getType() == setting.getType());
+			if (!found) return false;
+		}
+		return true;
+	}
 
     private <T> JPanel buildSettingRow(Node node, Setting<T> setting) {
         JPanel row = new JPanel(new GridLayout(1, 2, 4, 0));
@@ -383,6 +405,11 @@ public class PropertiesPanel extends DockablePanel {
 				}
 			} else if (setting.getTypeClass().isInstance(object)) {
 				setting.setValue(object);
+			}
+			Object applied = setting.getValue();
+			for (int i = 1; i < inspectedNodes.size(); i++) {
+				for (SettingCategory category : inspectedNodes.get(i).getNodeSettings()) for (Setting other : category.getSettings())
+					if (other.getName().equals(setting.getName()) && other.getTypeClass().equals(setting.getTypeClass())) other.setValue(applied);
 			}
 		} catch (NumberFormatException ignored) {
 			DikenEngine.errorLog("Numara Formatında Hata Var!", ignored);

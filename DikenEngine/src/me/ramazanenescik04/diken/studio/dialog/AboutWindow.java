@@ -140,14 +140,6 @@ public class AboutWindow extends JDialog {
 		lblOrgjson.setAlignmentX(0.5f);
 		aboutPage.add(lblOrgjson);
 
-		JLabel lblLwjgl = createLabel(
-				"LWJGL 2 - https://legacy.lwjgl.org/",
-				"https://legacy.lwjgl.org/"
-			);
-		lblLwjgl.setFont(new Font("Tahoma", Font.PLAIN, 12));
-		lblLwjgl.setAlignmentX(0.5f);
-		aboutPage.add(lblLwjgl);
-
 		JLabel lblDockingFrames = createLabel(
 				"Docking Frames - https://docking-frames.org/",
 				"https://docking-frames.org/"

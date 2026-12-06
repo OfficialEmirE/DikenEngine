@@ -454,16 +454,25 @@ public final class StudioPanel extends JPanel implements IInputListener {
 	}
 
 	private void handleEditorMousePressed(int screenX, int screenY) {
+		boolean altPicking = engine.input != null && engine.input.isKeyDown(KeyEvent.VK_ALT);
 		GuiComponent guiHandle = findGuiScaleHandleAtScreen(screenX, screenY);
 		Instance handleInstance = findScaleHandleAtScreen(screenX, screenY);
 		Node clickedNode = guiHandle != null ? guiHandle
 				: handleInstance != null ? handleInstance
 				: findGuiComponentAtScreen(screenX, screenY);
-		if (clickedNode == null) clickedNode = findInstanceAtScreen(screenX, screenY);
+		if (clickedNode == null) {
+			if (altPicking) {
+				Instance selectedInstance = selectedEditorNodes.stream().filter(Instance.class::isInstance)
+					.map(Instance.class::cast).findFirst().orElse(null);
+				clickedNode = findDescendantInstanceAtScreen(screenX, screenY, selectedInstance);
+			}
+			if (clickedNode == null) clickedNode = findInstanceAtScreen(screenX, screenY);
+		}
 
 		if (clickedNode != null && !selectedEditorNodes.contains(clickedNode)) {
 			explorerPanel.selectNode(clickedNode);
 		}
+		if (altPicking) { dragging = false; return; }
 		
 		if (clickedNode == null || activeTool == EditorTool.SELECT) {
 			dragging = false;
@@ -593,6 +602,24 @@ public final class StudioPanel extends JPanel implements IInputListener {
 			}
 		}
 		
+		return selected;
+	}
+
+	private Instance findDescendantInstanceAtScreen(int screenX, int screenY, Instance ancestor) {
+		if (ancestor == null) return null;
+		Point worldPoint = screenToWorldPoint(screenX, screenY);
+		Instance selected = null;
+		int selectedDepth = Integer.MAX_VALUE;
+		for (Node node : editWorld.getAllNodes()) {
+			if (!(node instanceof Instance instance) || !instance.isDescendantOf(ancestor)) continue;
+			Hitbox box = instance.getGlobalAABB();
+			if (box == null || !box.contains(worldPoint.x, worldPoint.y)) continue;
+			int depth = getNodeDepth(instance);
+			if (selected == null || depth < selectedDepth || (depth == selectedDepth && instance.getZIndex() >= selected.getZIndex())) {
+				selected = instance;
+				selectedDepth = depth;
+			}
+		}
 		return selected;
 	}
 

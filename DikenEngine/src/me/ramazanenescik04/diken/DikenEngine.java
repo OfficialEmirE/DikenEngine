@@ -19,7 +19,6 @@ import javax.swing.JOptionPane;
 import javax.swing.UIManager;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-import org.lwjgl.LWJGLException;
 import com.formdev.flatlaf.*;
 
 import me.ramazanenescik04.diken.game.World;
@@ -89,7 +88,6 @@ public final class DikenEngine implements Runnable, IInputListener {
 	}
 	
 	public DikenEngine(int width, int height, int scale, boolean openStudio) {
-		NativeManager.loadNatives();
 		instance = this;
 
 		this.config.setSetting("guiScale", scale);
@@ -123,12 +121,7 @@ public final class DikenEngine implements Runnable, IInputListener {
 		UIManager.installLookAndFeel(new UIManager.LookAndFeelInfo("FlatLaf Dark", FlatDarkLaf.class.getName()));
 		UIManager.installLookAndFeel(new UIManager.LookAndFeelInfo("FlatLaf IntelliJ", FlatIntelliJLaf.class.getName()));
 		
-		try {
-			this.rendererPanel = new RendererPanel(this.width, this.height);
-		} catch (LWJGLException e) {
-			crash(e);
-			System.exit(1);
-		}
+		this.rendererPanel = new RendererPanel(this.width, this.height);
 
 		this.engineWindow = new JFrame("DikenEngine");
 		this.engineWindow.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
@@ -319,7 +312,6 @@ public final class DikenEngine implements Runnable, IInputListener {
 			long lastFrameTime = lastUpdateTime;
 			long lastFPSTime = System.currentTimeMillis();
 			double accumulator = 0;
-			int frames = 0;
 			while (running) {
 				long currentTime = System.nanoTime();
 				long updateDelta = currentTime - lastUpdateTime;
@@ -350,12 +342,10 @@ public final class DikenEngine implements Runnable, IInputListener {
 				if (render) {
 				    Bitmap frameBitmap = rendererPanel.acquireFrameBuffer(getScaledWidth(), getScaledHeight());
 				    renderWorker.queueFrame(frameBitmap);
-				    frames++;
 				}
 
 				if (System.currentTimeMillis() - lastFPSTime >= 1000) {
-					currentFPS = frames;
-					frames = 0;
+					currentFPS = rendererPanel.getPresentedFPS();
 					lastFPSTime = System.currentTimeMillis();
 				}
 
@@ -591,6 +581,12 @@ public final class DikenEngine implements Runnable, IInputListener {
 	
 	public static boolean isInitialized() {
 		return instance != null;
+	}
+	
+	public static boolean isWeb() {
+	    return "web".equals(
+	        System.getProperty("dikenengine.platform")
+	    );
 	}
 
 	public static void main(String[] args) {
