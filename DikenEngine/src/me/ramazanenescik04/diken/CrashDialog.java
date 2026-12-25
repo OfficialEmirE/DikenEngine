@@ -18,6 +18,7 @@ import javax.swing.border.TitledBorder;
 
 import me.ramazanenescik04.diken.language.Lang;
 import me.ramazanenescik04.diken.tools.Utils;
+import me.ramazanenescik04.diken.tools.WebBridge;
 
 import javax.swing.JLabel;
 
@@ -125,10 +126,14 @@ public class CrashDialog extends JDialog {
 			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(selection, selection);
 		}
 		
-		if (openIssue && Desktop.isDesktopSupported()) {
-			try {
-				Desktop.getDesktop().browse(URI.create("https://github.com/OfficialEmirE/DikenEngine/issues"));
-			} catch (IOException ignore) {}
+		if (openIssue) {
+			if (DikenEngine.isWeb()) {
+				WebBridge.openPage("https://github.com/OfficialEmirE/DikenEngine/issues");
+			} else if (Desktop.isDesktopSupported()) {
+				try {
+					Desktop.getDesktop().browse(URI.create("https://github.com/OfficialEmirE/DikenEngine/issues"));
+				} catch (IOException ignore) {}
+			}
 		}
 		
 		dispose();

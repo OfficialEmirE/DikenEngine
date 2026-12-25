@@ -6,6 +6,9 @@ import java.util.*;
 
 import org.luaj.vm2.Globals;
 import org.luaj.vm2.LuaTable;
+import org.luaj.vm2.LuaValue;
+import org.luaj.vm2.Varargs;
+import org.luaj.vm2.lib.VarArgFunction;
 
 import me.ramazanenescik04.diken.game.Instance;
 import me.ramazanenescik04.diken.game.Node;
@@ -16,6 +19,8 @@ import me.ramazanenescik04.diken.game.nodes.Camera;
 import me.ramazanenescik04.diken.game.nodes.ImageType;
 import me.ramazanenescik04.diken.game.nodes.Light;
 import me.ramazanenescik04.diken.game.nodes.Part;
+import me.ramazanenescik04.diken.game.services.Tween;
+import me.ramazanenescik04.diken.game.services.TweenInfo;
 import me.ramazanenescik04.diken.gui.UDim2;
 import me.ramazanenescik04.diken.gui.component.Panel;
 import me.ramazanenescik04.diken.gui.component.Text;
@@ -36,6 +41,8 @@ public class LuaInit {
 		enumList.put("Point", Point.class);
 		enumList.put("Event", Event.class);
 		enumList.put("Signal", Signal.class);
+		enumList.put("TweenInfo", TweenInfo.class);
+		enumList.put("Tween", Tween.class);
 		
 		return enumList;
 	}
@@ -58,6 +65,9 @@ public class LuaInit {
 		enumList.put("TextPosition", Text.TextPosition.class);
 		enumList.put("RenderType", Instance.RenderType.class);
 		enumList.put("EUOptions", Node.EIOptions.class);
+		enumList.put("EasingStyle", TweenInfo.EasingStyle.class);
+		enumList.put("EasingDirection", TweenInfo.EasingDirection.class);
+		enumList.put("PlaybackState", Tween.PlaybackState.class);
 		
 		return enumList;
 	}
@@ -66,6 +76,29 @@ public class LuaInit {
 		initClasses().entrySet().forEach(e -> {
 			globals.set(e.getKey(), LuaCoerce.coerce(e.getValue()));
 		});
+		LuaTable tweenInfo = new LuaTable();
+		tweenInfo.set("new", new VarArgFunction() {
+			@Override
+				public Varargs onInvoke(Varargs args) {
+					double duration = args.arg(1).checkdouble();
+					TweenInfo.EasingStyle style = enumValue(args.arg(2), TweenInfo.EasingStyle.class,
+							TweenInfo.EasingStyle.Quad);
+					TweenInfo.EasingDirection direction = enumValue(args.arg(3), TweenInfo.EasingDirection.class,
+							TweenInfo.EasingDirection.Out);
+					int repeatCount = args.arg(4).isnil() ? 0 : args.arg(4).checkint();
+					boolean reverses = !args.arg(5).isnil() && args.arg(5).toboolean();
+					double delay = args.arg(6).isnil() ? 0.0 : args.arg(6).checkdouble();
+					return LuaCoerce.coerce(new TweenInfo(duration, style, direction, repeatCount, reverses, delay));
+				}
+			});
+		globals.set("TweenInfo", tweenInfo);
+	}
+
+	private static <T extends Enum<T>> T enumValue(LuaValue value, Class<T> type, T defaultValue) {
+		if (value.isnil()) return defaultValue;
+		Object raw = value.isuserdata() ? value.touserdata() : null;
+		if (type.isInstance(raw)) return type.cast(raw);
+		return Enum.valueOf(type, value.tojstring());
 	}
 
 	public static void initEnums(Globals globals) {

@@ -248,8 +248,7 @@ public abstract class Node implements Cloneable {
     }
     
     public void draw(Bitmap btp, Hitbox viewport) {
-    	List<Node> sortedChildren = new ArrayList<>(children);
-    	sortedChildren.sort(Comparator.comparingInt(Node::getZIndex));
+		List<Node> sortedChildren = sortChildrenForDraw(children);
     	
 		for (int i = 0; i < sortedChildren.size(); i++) {
             Node child = sortedChildren.get(i);
@@ -257,6 +256,28 @@ public abstract class Node implements Cloneable {
         }
 		
 		OnPostRender.FireEvent();
+	}
+
+	/** Sorts opted-in instance siblings by depth while preserving ZIndex slots for other nodes. */
+	protected static List<Node> sortChildrenForDraw(List<Node> source) {
+		List<Node> sorted = new ArrayList<>(source);
+		sorted.sort(Comparator.comparingInt(Node::getZIndex));
+
+		List<Integer> ySortPositions = new ArrayList<>();
+		List<Instance> ySortedInstances = new ArrayList<>();
+		for (int i = 0; i < sorted.size(); i++) {
+			Node child = sorted.get(i);
+			if (child instanceof Instance instance && instance.isSortByY()) {
+				ySortPositions.add(i);
+				ySortedInstances.add(instance);
+			}
+		}
+		ySortedInstances.sort(Comparator.comparingInt(Instance::getGlobalDepthY)
+				.thenComparingInt(Instance::getZIndex));
+		for (int i = 0; i < ySortPositions.size(); i++) {
+			sorted.set(ySortPositions.get(i), ySortedInstances.get(i));
+		}
+		return sorted;
 	}
     
     protected int getRenderX() {

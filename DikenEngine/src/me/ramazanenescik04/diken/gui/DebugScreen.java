@@ -140,7 +140,7 @@ public class DebugScreen implements ListAdapter<LogText> {
 	}
 	
 	public void updateTitle() {
-		if (!showDebugInfo) {
+		if (!showDebugInfo && DikenEngine.isWeb()) {
 			titleText.setText("Developer Console");
 			
 			return;

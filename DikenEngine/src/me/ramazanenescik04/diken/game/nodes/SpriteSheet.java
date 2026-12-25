@@ -100,6 +100,12 @@ public class SpriteSheet extends Instance {
 	}
 
 	@Override
+	protected boolean isRenderCacheEnabled() {
+		// Kare değişimi update sırasında olur; PropertyChanged ile izlenemez.
+		return false;
+	}
+
+	@Override
 	public void update(World world, DikenEngine engine) {
 		super.update(world, engine);
 		

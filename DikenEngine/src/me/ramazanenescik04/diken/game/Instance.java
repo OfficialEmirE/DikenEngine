@@ -36,6 +36,7 @@ public abstract class Instance extends Node {
     protected boolean anchored = false;
     private RenderType renderType = RenderType.RenderAll;
     private boolean sortByY = false;
+    private transient Bitmap cachedRender;
     
     public enum RenderType {
     	InVisible,
@@ -50,6 +51,14 @@ public abstract class Instance extends Node {
 
     public Instance(String name) {
         super(name);
+        OnPropertyChanged.Connect(_ -> {
+            invalidateCachedRender();
+            invalidateParentRenderCaches();
+        });
+		OnPropertyChangedDescendant.Connect(_ -> {
+			invalidateCachedRender();
+			invalidateParentRenderCaches();
+		});
     }
 
     public Instance(String name, int x, int y) {
@@ -59,6 +68,11 @@ public abstract class Instance extends Node {
     }
 
     public abstract Bitmap render();
+
+    /** Renders using the world-space camera viewport when the subclass supports clipping. */
+    public Bitmap render(Hitbox viewport) {
+        return render();
+    }
     
     public void draw(Bitmap btp) {
         draw(btp, null);
@@ -83,7 +97,7 @@ public abstract class Instance extends Node {
                 renderType == RenderType.OnlyRenderChildrens;
 
         if (renderSelf && shouldRenderSelf(viewport)) {
-            Bitmap myTexture = render();
+            Bitmap myTexture = getCachedRender(viewport);
 
             if (myTexture != null) {
                 int renderX = getRenderX();
@@ -96,7 +110,8 @@ public abstract class Instance extends Node {
                 	screenY -= viewport.getY();
                 }
                 
-                btp.blendDraw(myTexture.rotate(rotation), screenX, screenY, color,
+				Bitmap renderTexture = rotation % 360 == 0 ? myTexture : myTexture.rotate(rotation);
+                btp.blendDraw(renderTexture, screenX, screenY, color,
 						Math.round((1.0f - transparency) * 255));
                 
                 if (debug && this instanceof Instance instance && instance.hasAABB()) {
@@ -117,6 +132,52 @@ public abstract class Instance extends Node {
 
         if (renderChildren) {
             super.draw(btp, viewport);
+        }
+    }
+
+    private Bitmap getCachedRender(Hitbox viewport) {
+        if (viewport != null && isViewportAwareRender()) {
+            return render(viewport);
+        }
+        if (!isRenderCacheEnabled()) {
+            return render(viewport);
+        }
+        if (cachedRender == null) {
+            Bitmap rendered = render(viewport);
+            if (rendered != null) {
+                // Render çıktıları frame havuzundan gelebilir; cache kalıcı olmalı.
+                cachedRender = rendered.clone();
+            }
+        }
+        return cachedRender;
+    }
+
+    /** Dynamic subclasses can opt out so per-frame render output stays current. */
+    protected boolean isRenderCacheEnabled() {
+        return !(parent instanceof Instance parentInstance) || parentInstance.isRenderCacheEnabled();
+    }
+
+    /** Subclasses can render only the visible portion for the current viewport. */
+    protected boolean isViewportAwareRender() {
+        return false;
+    }
+
+    protected final void invalidateCachedRender() {
+        cachedRender = null;
+        for (Node child : getChildren()) {
+            if (child instanceof Instance instance) {
+                instance.invalidateCachedRender();
+            }
+        }
+    }
+
+    private void invalidateParentRenderCaches() {
+        Node current = parent;
+        while (current != null) {
+            if (current instanceof Instance instance) {
+                instance.invalidateCachedRender();
+            }
+            current = current.getParent();
         }
     }
 
@@ -348,6 +409,11 @@ public abstract class Instance extends Node {
 	@Override
 	public Node copy() {
 		Instance copy = (Instance) super.copy();
+		copy.cachedRender = null;
+		copy.OnPropertyChanged.Connect(_ -> {
+			copy.invalidateCachedRender();
+			copy.invalidateParentRenderCaches();
+		});
 		
 		copy.x = this.x;
 		copy.y = this.y;

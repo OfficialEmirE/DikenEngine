@@ -58,13 +58,27 @@ public class Part extends Instance {
 	}
 	
 	public Bitmap render() {
+		return render(null);
+	}
+
+	@Override
+	public Bitmap render(Hitbox viewport) {
 		int width = this.aabb.getWidth();
 		int height = this.aabb.getHeight();
 	
 		if (width <= 0 || height <= 0)
 			return null;
-		
 		var bitmap = FrameBitmapPool.newBitmap(width, height);
+		int clipX = 0, clipY = 0, clipWidth = width, clipHeight = height;
+		if (viewport != null) {
+			clipX = Math.max(0, viewport.getX() - getRenderX());
+			clipY = Math.max(0, viewport.getY() - getRenderY());
+			int clipRight = Math.min(width, viewport.getX() + viewport.getWidth() - getRenderX());
+			int clipBottom = Math.min(height, viewport.getY() + viewport.getHeight() - getRenderY());
+			clipWidth = Math.max(0, clipRight - clipX);
+			clipHeight = Math.max(0, clipBottom - clipY);
+			bitmap.pushClip(clipX, clipY, clipWidth, clipHeight);
+		}
 		var surfaceAtlas = (ArrayBitmap) ResourceLocator.getResource("surface");
 		
 		if (surface == Surface.Universal) {
@@ -76,8 +90,12 @@ public class Part extends Instance {
 		    int texH = texture0.h; // Genellikle 16 piksel
 
 		    // 2. Ekranı veya hedef bitmap'i kaplayacak kadar döngü oluşturuyoruz
-		    for (var y = 0; y < (bitmap.h / texH) + 1; y++) {
-		        for (var x = 0; x < (bitmap.w / texW) + 1; x++) {
+			int firstTileX = clipX / texW;
+			int firstTileY = clipY / texH;
+			int lastTileX = clipWidth == 0 ? firstTileX - 1 : (clipX + clipWidth - 1) / texW;
+			int lastTileY = clipHeight == 0 ? firstTileY - 1 : (clipY + clipHeight - 1) / texH;
+		    for (int y = firstTileY; y <= lastTileY; y++) {
+	        for (int x = firstTileX; x <= lastTileX; x++) {
 		            
 		            // Satır ve sütun toplamına göre 0 veya 1 seçerek damalı/ızgara deseni oluşturuyoruz
 		            var surfaceTexture = ((x + y) % 2 == 0) ? texture0 : texture1;
@@ -89,8 +107,12 @@ public class Part extends Instance {
 		} else {
 			var surfaceTexture = surfaceAtlas.getBitmap(surface.x, surface.y);
 			
-			for (var y = 0; y < (bitmap.h / surfaceTexture.h) + 1; y++) {
-				for (var x = 0; x < (bitmap.w / surfaceTexture.w) + 1; x++) {
+			int firstTileX = clipX / surfaceTexture.w;
+			int firstTileY = clipY / surfaceTexture.h;
+			int lastTileX = clipWidth == 0 ? firstTileX - 1 : (clipX + clipWidth - 1) / surfaceTexture.w;
+			int lastTileY = clipHeight == 0 ? firstTileY - 1 : (clipY + clipHeight - 1) / surfaceTexture.h;
+			for (int y = firstTileY; y <= lastTileY; y++) {
+				for (int x = firstTileX; x <= lastTileX; x++) {
 					bitmap.draw(surfaceTexture, x * surfaceTexture.w, y * surfaceTexture.h);
 				}
 			}
@@ -101,8 +123,16 @@ public class Part extends Instance {
 			bitmap.box(0, 0, width, height, 0xffffffff);
 			
 		}
+		if (viewport != null) {
+			bitmap.popClip();
+		}
 		
 		return bitmap;
+	}
+
+	@Override
+	protected boolean isViewportAwareRender() {
+		return getRotation() % 360 == 0;
 	}
 	
 	public Surface getSurface() {

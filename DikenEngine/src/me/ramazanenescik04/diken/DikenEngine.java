@@ -43,6 +43,7 @@ import me.ramazanenescik04.diken.resource.ResourceLocator;
 import me.ramazanenescik04.diken.studio.StudioPanel;
 import me.ramazanenescik04.diken.studio.dialog.LoadingDialog;
 import me.ramazanenescik04.diken.tools.Utils;
+import me.ramazanenescik04.diken.tools.WebBridge;
 
 /**
  * Represents the `DikenEngine` type within the DikenEngine `core` package.
@@ -65,8 +66,8 @@ public final class DikenEngine implements Runnable, IInputListener {
 	private int width;
 	private int height;
 	private int scale = 1;
-	private final int baseWidth;
-	private final int baseHeight;
+	private int baseWidth;
+	private int baseHeight;
 	public int currentFPS = -1;
 	private boolean studioMode = false;
 
@@ -82,6 +83,8 @@ public final class DikenEngine implements Runnable, IInputListener {
 	private int tmpW;
 	private int tmpH;
 	private String appliedLanguageDisplayName;
+	
+	private boolean crashed;
 
 	public DikenEngine(int width, int height, int scale) {
 		this(width, height, scale, false);
@@ -107,15 +110,29 @@ public final class DikenEngine implements Runnable, IInputListener {
 		
 		this.width = tmpW = width;
 		this.height = tmpH = height;
-		this.baseWidth = width;
-		this.baseHeight = height;
 		this.scale = scale;
 		this.studioMode = openStudio;
 		
-		initWindow(openStudio);
+		if (isWeb()) {
+			var size = WebBridge.getDisplaySize();
+			
+			this.baseWidth = size[0];
+			this.baseHeight = size[1];
+		} else {
+			this.baseWidth = width;
+			this.baseHeight = height;
+		}
+		
+		try {
+			initWindow(openStudio);
+		} catch (IllegalAccessException e) {
+			e.printStackTrace();
+			CrashDialog.crash(engineWindow, e, "DikenEngine Studio, Web portu şu anlık desteklemiyor. Lütfen Masaüstüde kullanın!");
+			System.exit(1);
+		}
 	}
 
-	private void initWindow(boolean openStudio) {
+	private void initWindow(boolean openStudio) throws IllegalAccessException {
 		FlatDarkLaf.setup();
 		UIManager.installLookAndFeel(new UIManager.LookAndFeelInfo("FlatLaf Light", FlatLightLaf.class.getName()));
 		UIManager.installLookAndFeel(new UIManager.LookAndFeelInfo("FlatLaf Dark", FlatDarkLaf.class.getName()));
@@ -128,6 +145,10 @@ public final class DikenEngine implements Runnable, IInputListener {
 		this.engineWindow.setIconImage(new javax.swing.ImageIcon(DikenEngine.class.getResource("/icon-x16.png")).getImage());
 		
 		if (openStudio) {
+			if (isWeb()) {
+				throw new IllegalAccessException("DikenEngine Studio, Web portunda studio desteklemiyor!");
+			}
+			
 			loadingDialog = new LoadingDialog();
 			loadingDialog.setVisible(true);
 			
@@ -368,6 +389,9 @@ public final class DikenEngine implements Runnable, IInputListener {
 			PluginManager.instance.disableAll();
 
 			ConsoleLog.saveLogs();
+			
+			if (crashed)
+				System.exit(2745836); // CRASHED MESSAGE
 		}
 	}
 
@@ -543,6 +567,21 @@ public final class DikenEngine implements Runnable, IInputListener {
 		}
 
 		rendererPanel.acquireFrameBuffer(getScaledWidth(), getScaledHeight());
+		
+		if (isWeb() && isFixedInternalResolutionEnabled()) {
+			var size = WebBridge.getDisplaySize();
+			
+			this.baseWidth = size[0];
+			this.baseHeight = size[1];
+			
+			if (this.baseWidth <= 0) {
+				this.baseWidth = 1;
+			}
+
+			if (this.baseHeight <= 0) {
+				this.baseHeight = 1;
+			}
+		}
 	}
 
 	private static void loadLocalImages() {
@@ -629,5 +668,7 @@ public final class DikenEngine implements Runnable, IInputListener {
 		ConsoleLog.saveLogs();
 
 		CrashDialog.crash(engineWindow, e);
+		
+		this.crashed = true;
 	}
 }

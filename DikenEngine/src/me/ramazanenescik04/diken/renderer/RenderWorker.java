@@ -6,7 +6,6 @@ import me.ramazanenescik04.diken.resource.Bitmap;
 public class RenderWorker implements Runnable {
 	private volatile DikenEngine engine;
     private final RendererPanel rendererPanel;
-    private final int scale;
     private volatile boolean running = false;
     private Thread thread;
     
@@ -17,7 +16,6 @@ public class RenderWorker implements Runnable {
     public RenderWorker(DikenEngine engine, RendererPanel rendererPanel, int scale) {
     	this.engine = engine;
         this.rendererPanel = rendererPanel;
-        this.scale = scale;
     }
 
 	public synchronized void start() {
@@ -73,7 +71,7 @@ public class RenderWorker implements Runnable {
                 // Gerçek çizim ve ekrana sunma işlemleri burada yapılır
                 FrameBitmapPool.beginFrame();
                 engine.render(frameToRender);
-                rendererPanel.present(scale);
+                rendererPanel.present();
             }
         }
     }

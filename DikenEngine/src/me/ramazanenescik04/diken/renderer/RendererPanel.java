@@ -3,8 +3,6 @@ package me.ramazanenescik04.diken.renderer;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 
@@ -12,98 +10,117 @@ import javax.swing.JPanel;
 
 import me.ramazanenescik04.diken.resource.Bitmap;
 
-/** Swing presentation surface for the engine's software-rendered framebuffer. */
+/**
+ * Software renderer'ın framebuffer'ını gösteren Swing paneli.
+ * İki BufferedImage arasında takas yapar (kopya yok): renderer arka buffer'a çizer,
+ * present() çağrısında ön/arka yer değiştirir, paint ön buffer'ı gösterir.
+ */
 public class RendererPanel extends JPanel {
 	private static final long serialVersionUID = -4127449942800588594L;
 
 	private final Object frameLock = new Object();
-	private Bitmap frameBitmap = new Bitmap(1, 1);
-	private BufferedImage presentedImage = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
-	private int logicalWidth = 1;
-	private int logicalHeight = 1;
-	private int renderScale = 1;
+
+	private BufferedImage frontImage;
+	private BufferedImage backImage;
+	private Bitmap frontBitmap;
+	private Bitmap backBitmap;
+
 	private long frameVersion;
 	private long lastPaintedFrameVersion;
-	private long paintFpsWindowStart = System.currentTimeMillis();
-	private int paintedFramesInWindow;
+	private long fpsWindowStart = System.currentTimeMillis();
+	private int framesInWindow;
 	private volatile int presentedFPS;
 
 	public RendererPanel(int width, int height) {
-		setPreferredSize(new Dimension(Math.max(1, width), Math.max(1, height)));
+		int w = Math.max(1, width);
+		int h = Math.max(1, height);
+		setPreferredSize(new Dimension(w, h));
 		setBackground(Color.BLACK);
+		setOpaque(true);
+		setDoubleBuffered(false);
 		setFocusable(true);
+		allocateBuffers(w, h);
 	}
 
+	/** Renderer'ın bu karede çizeceği arka buffer. Her karede yeniden çağır. */
 	public Bitmap acquireFrameBuffer(int logicalWidth, int logicalHeight) {
 		synchronized (frameLock) {
-			ensureFrameBuffers(logicalWidth, logicalHeight);
-			return frameBitmap;
+			int w = Math.max(1, logicalWidth);
+			int h = Math.max(1, logicalHeight);
+			if (backBitmap.w != w || backBitmap.h != h) {
+				allocateBuffers(w, h);
+			}
+			return backBitmap;
 		}
 	}
 
-	public void present(int scale) {
-		synchronized (frameLock) {
-			this.renderScale = Math.max(1, scale);
-			copyFrameForPresentation();
+	/** Çizilen arka buffer'ı öne alır ve ekranı yeniler. */
+	public void present() {
+		synchronized (frameLock) {			
+			BufferedImage tmpImage = frontImage;
+			frontImage = backImage;
+			backImage = tmpImage;
+
+			Bitmap tmpBitmap = frontBitmap;
+			frontBitmap = backBitmap;
+			backBitmap = tmpBitmap;
+
 			frameVersion++;
 		}
 		repaint();
+	}
+
+	/** Eski çağrıları kırmamak için; scale artık kullanılmıyor. */
+	@Deprecated
+	public void present(int scale) {
+		present();
 	}
 
 	public int getPresentedFPS() {
 		return presentedFPS;
 	}
 
+	/** En son sunulan karenin kopyası. */
 	public Bitmap getFrameSnapshot() {
 		synchronized (frameLock) {
-			return frameBitmap.clone();
+			return frontBitmap.clone();
 		}
 	}
 
-	private void ensureFrameBuffers(int requestedWidth, int requestedHeight) {
-		int safeWidth = Math.max(1, requestedWidth);
-		int safeHeight = Math.max(1, requestedHeight);
-		logicalWidth = safeWidth;
-		logicalHeight = safeHeight;
-		if (frameBitmap.w != safeWidth || frameBitmap.h != safeHeight) {
-			frameBitmap = new Bitmap(safeWidth, safeHeight);
-			presentedImage = new BufferedImage(safeWidth, safeHeight, BufferedImage.TYPE_INT_ARGB);
-		}
+	private void allocateBuffers(int w, int h) {
+		frontImage = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+		backImage = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+		frontBitmap = wrapImage(frontImage, w, h);
+		backBitmap = wrapImage(backImage, w, h);
 	}
 
-	private void copyFrameForPresentation() {
-		int[] source = frameBitmap.pixels.array();
-		int[] target = ((DataBufferInt) presentedImage.getRaster().getDataBuffer()).getData();
-		System.arraycopy(source, 0, target, 0, Math.min(logicalWidth * logicalHeight, Math.min(source.length, target.length)));
+	/** Bitmap, BufferedImage'ın piksel dizisini paylaşır: ayrıca kopya gerekmez. */
+	private static Bitmap wrapImage(BufferedImage image, int w, int h) {
+		int[] data = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+		return Bitmap.wrap(w, h, data);
 	}
 
 	@Override
-	protected void paintComponent(Graphics graphics) {
-		super.paintComponent(graphics);
+	protected void paintComponent(Graphics g) {
+		// super.paintComponent bilerek yok: görüntü paneli tamamen kaplıyor.
 		synchronized (frameLock) {
-			Graphics2D g = (Graphics2D) graphics.create();
-			try {
-				g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-				g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-				int targetWidth = Math.max(1, logicalWidth * renderScale);
-				int targetHeight = Math.max(1, logicalHeight * renderScale);
-				if (targetWidth != getWidth() || targetHeight != getHeight()) {
-					targetWidth = getWidth();
-					targetHeight = getHeight();
+			int w = getWidth();
+			int h = getHeight();
+			if (frontImage.getWidth() == w && frontImage.getHeight() == h) {
+				g.drawImage(frontImage, 0, 0, null);
+			} else {
+				g.drawImage(frontImage, 0, 0, w, h, null);
+			}
+
+			if (frameVersion != lastPaintedFrameVersion) {
+				lastPaintedFrameVersion = frameVersion;
+				framesInWindow++;
+				long now = System.currentTimeMillis();
+				if (now - fpsWindowStart >= 1000) {
+					presentedFPS = framesInWindow;
+					framesInWindow = 0;
+					fpsWindowStart = now;
 				}
-				g.drawImage(presentedImage, 0, 0, targetWidth, targetHeight, null);
-				if (frameVersion != lastPaintedFrameVersion) {
-					lastPaintedFrameVersion = frameVersion;
-					paintedFramesInWindow++;
-					long now = System.currentTimeMillis();
-					if (now - paintFpsWindowStart >= 1000) {
-						presentedFPS = paintedFramesInWindow;
-						paintedFramesInWindow = 0;
-						paintFpsWindowStart = now;
-					}
-				}
-			} finally {
-				g.dispose();
 			}
 		}
 	}

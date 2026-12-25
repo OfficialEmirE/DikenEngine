@@ -10,6 +10,7 @@ import me.ramazanenescik04.diken.game.Node;
 import me.ramazanenescik04.diken.game.setting.EnumSettingType;
 import me.ramazanenescik04.diken.game.setting.Setting;
 import me.ramazanenescik04.diken.game.setting.SettingCategory;
+import me.ramazanenescik04.diken.gui.UDim2;
 import me.ramazanenescik04.diken.resource.ArrayBitmap;
 import me.ramazanenescik04.diken.resource.ResourceLocator;
 
@@ -116,6 +117,14 @@ public abstract class AbstractValue<T> extends Node {
 			case OBJECT_SELECT -> {
 				out.writeUTF(nodeObjectID);
 			}
+			case UDIM2 -> {
+				var udim2Value = (UDim2)value;
+				
+				out.writeDouble(udim2Value.x.scale);
+				out.writeInt(udim2Value.x.offset);
+				out.writeDouble(udim2Value.y.scale);
+				out.writeInt(udim2Value.y.offset);
+			}
 			case TEXT -> {}
 			case UNKNOWN -> {}
 		}
@@ -145,6 +154,14 @@ public abstract class AbstractValue<T> extends Node {
 	        case LIST_SELECT -> this.value = (T) in.readUTF();
 	        case OBJECT_SELECT -> {
 	        	nodeObjectID = in.readUTF();
+	        }
+	        case UDIM2 -> {
+	        	this.value = (T) UDim2.of(
+	        			in.readDouble(), 
+	        			in.readInt(), 
+	        			in.readDouble(), 
+	        			in.readInt()
+	        	);
 	        }
 	        case TEXT -> {}
 	        case UNKNOWN -> {}

@@ -118,7 +118,7 @@ public final class StudioUtils {
 	}
 	
 	static void reloadGameSettings(World newWorld) {
-		SettingsManager.unregisterCategory("gameSettings");
+		SettingsManager.unregisterCategory(World.class.getName());
 		
 		var gameSettings = SettingCategory.createSettingCategory(World.class, "Security", 14, 15)
 				.addSetting(new Setting<>("Allow Third Party Resources", newWorld.getRoot().allowThirdPartyResources,

@@ -35,6 +35,7 @@ import me.ramazanenescik04.diken.game.services.Lighting;
 import me.ramazanenescik04.diken.game.services.PlayerService;
 import me.ramazanenescik04.diken.game.services.RunService;
 import me.ramazanenescik04.diken.game.services.Service;
+import me.ramazanenescik04.diken.game.services.TweenService;
 import me.ramazanenescik04.diken.game.services.Workspace;
 import me.ramazanenescik04.diken.resource.Bitmap;
 import me.ramazanenescik04.diken.resource.EnumResource;
@@ -76,11 +77,12 @@ public class World implements Cloneable {
 
     	if (rootNode == null) {
     		this.root = new Game(gameName);
-    		this.root.allowThirdPartyResources = false;
-    		initServices(this.root);
+    		this.root.allowThirdPartyResources = false;		
     	} else {
     		this.root = rootNode;
     	}
+    	
+    	initServices(this.root);
     }
     
     public World(String gameName) {
@@ -97,13 +99,22 @@ public class World implements Cloneable {
     private void initServices(Game root) {
     	var workspace = new Workspace();
     	workspace.addChild(camera);
-    	root.addChild(workspace);
-    	root.addChild(new PlayerService());
-    	root.addChild(new Lighting());
-    	root.addChild(new UIService());
-    	root.addChild(new Debris());
-    	root.addChild(new InputService());
-    	root.addChild(new RunService(this));
+    	addIfNotAvailable(root, workspace);
+    	addIfNotAvailable(root, new PlayerService());
+    	addIfNotAvailable(root, new Lighting());
+    	addIfNotAvailable(root, new UIService());
+    	addIfNotAvailable(root, new Debris());
+    	addIfNotAvailable(root, new InputService());
+    	addIfNotAvailable(root, new RunService(this));
+    	addIfNotAvailable(root, new TweenService());
+    }
+    
+    private void addIfNotAvailable(Node node, Service service) {
+    	if (node.findFirstChildOfClass(service.getClass()) != null) {
+    		return;
+    	}
+    	
+    	node.addChild(service);
     }
     
     // --- Node Yönetimi ---
@@ -603,9 +614,10 @@ public class World implements Cloneable {
     	Game copyRoot;
     	if (root == null) {
     		copyRoot = new Game(new String(this.root.name));
-    		this.initServices(copyRoot);
     	} else
     		copyRoot = (Game) this.root.copy();
+    	
+    	this.initServices(copyRoot);
     		
     	copyRoot.sendReloadAllNodes(copyRoot);
     	World copyWorld = new World(new String(this.root.name), copyRoot);

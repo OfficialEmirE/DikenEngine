@@ -12,6 +12,7 @@ import javax.swing.*;
 
 import me.ramazanenescik04.diken.game.setting.Setting;
 import me.ramazanenescik04.diken.language.Lang;
+import me.ramazanenescik04.diken.gui.UDim2;
 
 public final class SettingEditorFactory {
 
@@ -28,9 +29,31 @@ public final class SettingEditorFactory {
             case LIST_SELECT -> listSelect(setting);
             case RESOURCE_SELECT -> resourceSelect((Setting<String>) setting);
             case OBJECT_SELECT -> unsupported("studio.windows.settings.unsupportedObject");
+            case UDIM2 -> udim2((Setting<UDim2>) setting);
             case TEXT -> text((Setting<Object>) setting);
             case UNKNOWN -> unsupported("studio.windows.settings.unsupported");
         };
+    }
+
+    private static JComponent udim2(Setting<UDim2> setting) {
+        JTextField field = new JTextField(setting.getValue().toString());
+        Runnable apply = () -> {
+            try {
+                var matcher = java.util.regex.Pattern.compile("-?\\d+(?:\\.\\d+)?").matcher(field.getText());
+                double[] values = new double[4];
+                int i = 0;
+                while (matcher.find() && i < values.length) values[i++] = Double.parseDouble(matcher.group());
+                if (i != 4) throw new IllegalArgumentException();
+                setting.setValue(new UDim2(values[0], (int) Math.round(values[1]), values[2], (int) Math.round(values[3])));
+            } catch (RuntimeException ex) {
+                field.setText(setting.getValue().toString());
+            }
+        };
+        field.addActionListener(_ -> apply.run());
+        field.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override public void focusLost(java.awt.event.FocusEvent e) { apply.run(); }
+        });
+        return field;
     }
 
     private static JComponent checkBox(Setting<Boolean> setting) {

@@ -32,6 +32,7 @@ import me.ramazanenescik04.diken.resource.IOResource;
 import me.ramazanenescik04.diken.resource.ResourceLocator;
 import me.ramazanenescik04.diken.scripting.LuaDoc;
 import me.ramazanenescik04.diken.scripting.LuaInit;
+import me.ramazanenescik04.diken.scripting.coerce.DontCoerce;
 import me.ramazanenescik04.diken.tools.PixelToColor;
 
 public class ObjectBrowserPanel extends BaseEditor {
@@ -195,6 +196,7 @@ public class ObjectBrowserPanel extends BaseEditor {
         result.add(InputService.class);
         result.add(RunService.class);
         result.add(Debris.class);
+        result.add(TweenService.class);
         
         // Enumlar ve Yardımcı Sınıflar
         result.addAll(LuaInit.initClasses().values());
@@ -279,6 +281,10 @@ public class ObjectBrowserPanel extends BaseEditor {
 
             // Methodları tanımlandıkları sınıfa yerleştir
             for (Method m : clazz.getMethods()) {
+            	if (m.isAnnotationPresent(DontCoerce.class)) {
+            		continue;
+            	}
+            	
                 if (!m.isAnnotationPresent(LuaDoc.class) && !showUnlisted) {
                     continue;
                 }

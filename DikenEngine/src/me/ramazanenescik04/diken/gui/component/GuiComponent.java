@@ -279,12 +279,8 @@ public abstract class GuiComponent extends Node {
 		
 		var settingCategory = SettingCategory
 				.createSettingCategory(key)
-				.addSetting(new Setting<String>("Position", position.toString(), String.class, EnumSettingType.TEXT_FIELD).addChangeListener(e -> {
-					this.setPosition(toUDim2(e));
-				}))
-				.addSetting(new Setting<String>("Size", size.toString(), String.class, EnumSettingType.TEXT_FIELD).addChangeListener(e -> {
-					this.setSize(toUDim2(e));
-				}))
+				.addSetting(new Setting<UDim2>("Position", position, UDim2.class, EnumSettingType.UDIM2).addChangeListener(this::setPosition))
+				.addSetting(new Setting<UDim2>("Size", size, UDim2.class, EnumSettingType.UDIM2).addChangeListener(this::setSize))
 				.addSetting(new Setting<Boolean>("Visible", this.visible, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setVisible))
 				.addSetting(new Setting<Boolean>("Active", this.active, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setActive))
 				.addSetting(new Setting<Boolean>("Draggable", this.draggable, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setDraggable));

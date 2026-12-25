@@ -129,7 +129,7 @@ public class PropertiesPanel extends DockablePanel {
 		for (SettingCategory category : categories) {
 			SettingCategory common = SettingCategory.createSettingCategory(category.getKey());
 			for (Setting<?> setting : category.getSettings()) if (isCommonSetting(category, setting, nodes)) common.addSetting(setting);
-			if (!common.getSettings().isEmpty()) result.add(common);
+			result.add(common);
 		}
 		return result;
 	}
@@ -175,6 +175,14 @@ public class PropertiesPanel extends DockablePanel {
     @SuppressWarnings("unchecked")
 	private <T> JComponent buildInputComponent(Node node, Setting<T> setting) {    	
         switch (setting.getType()) {
+			case UDIM2 -> {
+				JTextField field = new JTextField(String.valueOf(setting.getValue()));
+				field.addActionListener(_ -> applyUdim2(setting, field));
+				field.addFocusListener(new java.awt.event.FocusAdapter() {
+					@Override public void focusLost(java.awt.event.FocusEvent e) { applyUdim2(setting, field); }
+				});
+				return field;
+			}
         	case TEXT_FIELD -> {
         		var textField = buildTextField(setting);
         		
@@ -414,5 +422,15 @@ public class PropertiesPanel extends DockablePanel {
 		} catch (NumberFormatException ignored) {
 			DikenEngine.errorLog("Numara Formatında Hata Var!", ignored);
 		}
+	}
+
+	private void applyUdim2(Setting<?> setting, JTextField field) {
+		try {
+			var matcher = java.util.regex.Pattern.compile("-?\\d+(?:\\.\\d+)?").matcher(field.getText());
+			double[] v = new double[4]; int i = 0;
+			while (matcher.find() && i < 4) v[i++] = Double.parseDouble(matcher.group());
+			if (i != 4) throw new IllegalArgumentException();
+			applySettingValue(setting, new me.ramazanenescik04.diken.gui.UDim2(v[0], (int)Math.round(v[1]), v[2], (int)Math.round(v[3])));
+		} catch (RuntimeException ex) { field.setText(String.valueOf(setting.getValue())); }
 	}
 }

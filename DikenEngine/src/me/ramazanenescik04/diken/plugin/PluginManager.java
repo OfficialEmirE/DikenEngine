@@ -101,16 +101,28 @@ public class PluginManager {
         }
     }
 
-    @SuppressWarnings("unchecked")
 	public <T extends Plugin> T loadLocalPlugin(Class<T> pluginClass,
                                 DikenEngine engine) {
         try {
-            Plugin plugin = pluginClass
+            T plugin = pluginClass
                     .getDeclaredConstructor()
                     .newInstance();
-
+            
+            return loadLocalPlugin(plugin, engine);
+        } catch (Exception e) {
+            ConsoleLog.sendLog(
+                    "Local plugin yüklenemedi: " + pluginClass.getName()
+            );
+            e.printStackTrace();
+        }
+        
+        return null;
+    }
+    
+    public <T extends Plugin> T loadLocalPlugin(T plugin, DikenEngine engine) {
+    	try {
             plugin.setInfo(new PluginInfo(
-                    pluginClass,
+            		plugin.getClass(),
                     null,
                     null
             ));
@@ -126,7 +138,7 @@ public class PluginManager {
             return (T) plugin;
         } catch (Exception e) {
             ConsoleLog.sendLog(
-                    "Local plugin yüklenemedi: " + pluginClass.getName()
+                    "Local plugin yüklenemedi: " + plugin.getClass().getName()
             );
             e.printStackTrace();
         }

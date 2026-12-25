@@ -113,18 +113,9 @@ class NodeTransferHandler extends TransferHandler {
         
         // Root node'una sürüklemeyi engelle
         if (targetNode.isRoot()) return false;
-        
-        // Servis olan node'lara direkt sürüklemeyi engelle
-        // (servisin çocuğuna değil, servisin kendisine drop)
-        if (targetNode.getUserObject() instanceof Node gameNode) {
-            if (explorer.isService(gameNode) && dl.getChildIndex() == -1) {
-                // Servisin içine bırakılıyorsa izin ver, 
-                // ama servisler arasına (root seviyesine) bırakılıyorsa engelle
-            }
-        }
 
         for (DefaultMutableTreeNode dragged : draggedNodes) {
-            if (dragged == targetNode || dragged.isNodeAncestor(targetNode)) {
+            if (dragged == targetNode || dragged.isNodeDescendant(targetNode)) {
                 return false;
             }
             // Servisleri taşımayı engelle
