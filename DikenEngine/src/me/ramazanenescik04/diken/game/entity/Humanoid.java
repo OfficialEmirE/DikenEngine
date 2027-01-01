@@ -24,6 +24,9 @@ import me.ramazanenescik04.diken.resource.ResourceLocator;
  * Represents the `Humanoid` type within the DikenEngine `game.entity` package.
  */
 public class Humanoid extends Part {
+	public final Event OnWalking = new Event();
+	public final Event OnStopped = new Event();
+	
 	public boolean canMove = true;
 	public float speed = 4.0f;
 	
@@ -33,7 +36,8 @@ public class Humanoid extends Part {
 	transient int killTime = 0;
 	private transient Tool selectedTool;
 	
-	public final Event walking = new Event();
+	private transient boolean moving;
+	private transient int idleTime;
 	
 	public Humanoid() {
 		super(0, 0, 16, 16);
@@ -67,6 +71,7 @@ public class Humanoid extends Part {
 			// Oyuncu öldüyse hareket edemez
 			killTime++;
 			this.canMove = false;
+			this.moving = false;
 			
 			if (killTime > 120) { // 2 saniye sonra yeniden doğma
 				this.health = (this.maxHealth);
@@ -77,6 +82,15 @@ public class Humanoid extends Part {
 		} else {
 			killTime = 0;
 		}
+		
+		if (moving) {
+	        idleTime++;
+
+	        if (idleTime > 1) {
+	            moving = false;
+	            OnStopped.FireEvent();
+	        }
+	    }
 		
 		super.update(world, engine);
 	}
@@ -105,9 +119,10 @@ public class Humanoid extends Part {
 	    this.setX(this.getX() + moveX);
 	    this.setY(this.getY() + moveY);
 	    
-	    if (this.walking != null) {
-	    	this.walking.FireEvent(moveX, moveY);
-	    }
+	    moving = true;
+	    idleTime = 0;
+	    
+	    this.OnWalking.FireEvent(moveX, moveY);
 	}
 	
 	public Tool getSelectedTool() {

@@ -23,7 +23,7 @@ import me.ramazanenescik04.diken.resource.ResourceLocator;
 public class Lighting extends Service {
 	private Sky sky;
 	public int ambientColor = 0xFF3C3C3C;
-	public boolean lightingEnabled = true;
+	public boolean lightingEnabled = false;
 	private String nodeObjectID = "";
 
 	public Lighting() {

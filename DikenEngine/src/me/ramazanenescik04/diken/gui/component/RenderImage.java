@@ -29,15 +29,17 @@ public class RenderImage extends GuiComponent {
 	
 	private ImageType imageType = ImageType.Texture;
 	private boolean xFlip = false;
+	private int color = 0xffffffff;
 
 	public RenderImage() {
 		this("empty", UDim2.zero, UDim2.defaultV);
 	}
 
 	public RenderImage(String btpID, UDim2 position, UDim2 size) {
-		super("RenderImage", position, size);
+		super(position, size);
+		this.setName("RenderImage");
 		
-		setTexture("empty");
+		setTexture(btpID);
 	}
 	
 	public String getTexture() {
@@ -64,6 +66,14 @@ public class RenderImage extends GuiComponent {
 		this.xFlip = xFlip;
 	}
 	
+	public int getColor() {
+		return color;
+	}
+
+	public void setColor(int color) {
+		this.color = color;
+	}
+	
 	public Bitmap render() {
 		var texture = this.resource.getResource();
 
@@ -77,13 +87,14 @@ public class RenderImage extends GuiComponent {
 			Bitmap thisBitmap = FrameBitmapPool.newBitmap(realSize.getWidth(), realSize.getHeight());
 			for (var y = 0; y < (realSize.getHeight() / texture.h) + 1; y++) {
 				for (var x = 0; x < (realSize.getWidth() / texture.w) + 1; x++) {
-					thisBitmap.draw(texture, x * texture.w, y * texture.h);
+					thisBitmap.blendDraw(texture, x * texture.w, y * texture.h, this.getColor());
 				}
 			}
 			return thisBitmap;
 		} else if (this.imageType == ImageType.Decal) {
 			Bitmap scaledTexture = FrameBitmapPool.newBitmap(realSize.getWidth(), realSize.getHeight());
 			texture.scaleInto(scaledTexture);
+			scaledTexture.multiplyBlendColor(this.getColor());
 			return scaledTexture;
 		}
 		
@@ -111,7 +122,8 @@ public class RenderImage extends GuiComponent {
 				.addSetting(new Setting<String>("Texture", this.resource.getKey(), String.class, EnumSettingType.RESOURCE_SELECT).addChangeListener(this::setTexture))
 				.addSetting(new Setting<>("ImageType", this.imageType, ImageType.values(), ImageType.class, EnumSettingType.LIST_SELECT)
 						.addChangeListener(this::setImageType))
-				.addSetting(new Setting<>("XFlip", this.xFlip, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setxFlip));
+				.addSetting(new Setting<>("XFlip", this.xFlip, Boolean.class, EnumSettingType.CHECK_BOX).addChangeListener(this::setxFlip))
+				.addSetting(new Setting<>("Color", this.color, Integer.class, EnumSettingType.COLOR_PICKER).addChangeListener(this::setColor));
 		
 		var list = super.getNodeSettings();
 		list.add(settingCategory);
@@ -135,6 +147,7 @@ public class RenderImage extends GuiComponent {
 		super.saveNodeData(tag);
 		tag.putBoolean("xFlip", xFlip);
 		tag.putString("imageType", imageType.name());
+		tag.putInt("color", color);
 	}
 
 	@Override
@@ -142,5 +155,6 @@ public class RenderImage extends GuiComponent {
 		super.loadNodeData(tag);
 		this.xFlip = tag.getBoolean("xFlip", false);
 		this.imageType = ImageType.valueOf(tag.getString("imageType", "Texture"));
+		this.color = tag.getInt("color", color);
 	}
 }

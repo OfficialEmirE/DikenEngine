@@ -84,6 +84,11 @@ public abstract class ImageNode extends Instance {
 		this.xFlip = xFlip;
 		this.textureLoaded = false;
 	}
+	
+	@Override
+	protected boolean isRenderCacheEnabled() {
+		return false;
+	}
 
 	@Override
 	public List<SettingCategory> getNodeSettings() {

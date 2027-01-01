@@ -1,12 +1,11 @@
 package me.ramazanenescik04.diken.renderer;
 
+import java.awt.Canvas;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
-
-import javax.swing.JPanel;
 
 import me.ramazanenescik04.diken.resource.Bitmap;
 
@@ -15,7 +14,7 @@ import me.ramazanenescik04.diken.resource.Bitmap;
  * İki BufferedImage arasında takas yapar (kopya yok): renderer arka buffer'a çizer,
  * present() çağrısında ön/arka yer değiştirir, paint ön buffer'ı gösterir.
  */
-public class RendererPanel extends JPanel {
+public class RendererPanel extends Canvas {
 	private static final long serialVersionUID = -4127449942800588594L;
 
 	private final Object frameLock = new Object();
@@ -36,8 +35,6 @@ public class RendererPanel extends JPanel {
 		int h = Math.max(1, height);
 		setPreferredSize(new Dimension(w, h));
 		setBackground(Color.BLACK);
-		setOpaque(true);
-		setDoubleBuffered(false);
 		setFocusable(true);
 		allocateBuffers(w, h);
 	}
@@ -67,7 +64,7 @@ public class RendererPanel extends JPanel {
 
 			frameVersion++;
 		}
-		repaint();
+		swap();
 	}
 
 	/** Eski çağrıları kırmamak için; scale artık kullanılmıyor. */
@@ -99,10 +96,16 @@ public class RendererPanel extends JPanel {
 		int[] data = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
 		return Bitmap.wrap(w, h, data);
 	}
-
-	@Override
-	protected void paintComponent(Graphics g) {
-		// super.paintComponent bilerek yok: görüntü paneli tamamen kaplıyor.
+	
+	private void swap() {
+		var bufferStrategy = this.getBufferStrategy();
+		if (bufferStrategy == null) {
+			this.createBufferStrategy(3);
+			return;
+		}
+		
+		Graphics g = bufferStrategy.getDrawGraphics();
+		
 		synchronized (frameLock) {
 			int w = getWidth();
 			int h = getHeight();
@@ -123,5 +126,8 @@ public class RendererPanel extends JPanel {
 				}
 			}
 		}
+		g.dispose();
+		
+		bufferStrategy.show();
 	}
 }

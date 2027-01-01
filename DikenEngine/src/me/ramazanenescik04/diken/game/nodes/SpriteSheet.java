@@ -94,6 +94,7 @@ public class SpriteSheet extends Instance {
 			
 			Bitmap scaledTexture = FrameBitmapPool.newBitmap(parentBitmap.w, parentBitmap.h);
 			texture.scaleInto(scaledTexture);
+			scaledTexture.multiplyBlendColor(this.getColor());
 			return scaledTexture;
 		}
 		return null;
@@ -101,7 +102,6 @@ public class SpriteSheet extends Instance {
 
 	@Override
 	protected boolean isRenderCacheEnabled() {
-		// Kare değişimi update sırasında olur; PropertyChanged ile izlenemez.
 		return false;
 	}
 

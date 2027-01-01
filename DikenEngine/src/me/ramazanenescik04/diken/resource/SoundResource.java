@@ -27,6 +27,9 @@ public class SoundResource implements IResource {
     private transient Clip clip;
     private transient boolean loaded;
     private transient Float originalSampleRate = null;
+    private transient boolean manuallyStopped;
+    
+    private Runnable onSoundEnded;
 
     public SoundResource() {
         // reflection için zorunlu
@@ -87,6 +90,8 @@ public class SoundResource implements IResource {
         if (!loaded || clip == null) reload();
         
         if (clip == null) return;
+        
+        manuallyStopped = false;
  
         if (clip.isRunning()) {
             clip.stop();
@@ -105,6 +110,8 @@ public class SoundResource implements IResource {
     }
 
     public synchronized void stop() {
+    	manuallyStopped = true;
+    	
         if (clip != null) {
             clip.stop();
             clip.setFramePosition(0);
@@ -174,6 +181,14 @@ public class SoundResource implements IResource {
 					= AudioSystem.getAudioInputStream(new BufferedInputStream(new ByteArrayInputStream(wavBytes)))) {
 				Clip newClip = AudioSystem.getClip();
 				newClip.open(ais);
+				newClip.addLineListener(event -> {
+				    if (event.getType() == LineEvent.Type.STOP) {
+				        if (!manuallyStopped && !loop && onSoundEnded != null
+				                && newClip.getFramePosition() >= newClip.getFrameLength()) {
+				            onSoundEnded.run();
+				        }
+				    }
+				});
 
 				this.clip = newClip;
 				this.loaded = true;
@@ -364,4 +379,8 @@ public class SoundResource implements IResource {
     public void setLoop(boolean loop) { this.loop = loop; }
 
     public boolean isLoaded() { return loaded; }
+    
+    public void setListener(Runnable r) {
+    	onSoundEnded = r;
+    }
 }

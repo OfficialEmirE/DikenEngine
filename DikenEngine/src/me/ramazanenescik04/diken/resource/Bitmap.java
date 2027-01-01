@@ -732,14 +732,27 @@ public class Bitmap implements IResource {
 	}
 
 	public void multiplyBlendColor(int color) {
-		ensurePixels();
-		int r = (color >>> 16) & 255, g = (color >>> 8) & 255, b = color & 255;
-		int[] data = pixels.array();
-		for (int i = 0; i < w * h; i++) {
-			int pixel = data[i];
-			data[i] = 0xff000000 | (((pixel >>> 16 & 255) * r / 255) << 16)
-					| (((pixel >>> 8 & 255) * g / 255) << 8) | ((pixel & 255) * b / 255);
-		}
+	    ensurePixels();
+
+	    int r = (color >>> 16) & 255;
+	    int g = (color >>> 8) & 255;
+	    int b = color & 255;
+
+	    int[] data = pixels.array();
+
+	    for (int i = 0; i < w * h; i++) {
+	        int pixel = data[i];
+
+	        int a = pixel >>> 24;
+	        int pr = (pixel >>> 16) & 255;
+	        int pg = (pixel >>> 8) & 255;
+	        int pb = pixel & 255;
+
+	        data[i] = (a << 24)
+	                | (pr * r / 255 << 16)
+	                | (pg * g / 255 << 8)
+	                | (pb * b / 255);
+	    }
 	}
 
 	public void clear(int color) {

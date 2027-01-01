@@ -8,6 +8,7 @@ import java.util.List;
 import me.ramazanenescik04.diken.DikenEngine;
 import me.ramazanenescik04.diken.game.Node;
 import me.ramazanenescik04.diken.game.World;
+import me.ramazanenescik04.diken.game.event.Event;
 import me.ramazanenescik04.diken.game.setting.EnumSettingType;
 import me.ramazanenescik04.diken.game.setting.Setting;
 import me.ramazanenescik04.diken.game.setting.SettingCategory;
@@ -20,6 +21,8 @@ import me.ramazanenescik04.diken.resource.SoundResource;
  * Represents the `ImageNode` type within the DikenEngine `game.nodes` package.
  */
 public class Audio extends Node {
+	public final Event OnAudioEnded = new Event();
+	
 	protected transient SoundResource texture = new SoundResource();
 	private transient boolean textureLoaded = false;
 	private String resourceID = "empty";
@@ -55,6 +58,10 @@ public class Audio extends Node {
 			
 			if (texture == null)
 				texture = new SoundResource();
+			
+			texture.setListener(() -> {
+				OnAudioEnded.FireEvent();
+			});
 		}
 	}
 

@@ -38,6 +38,7 @@ public class Decal extends ImageNode {
 		
 		Bitmap scaledTexture = FrameBitmapPool.newBitmap(parentBitmap.w, parentBitmap.h);
 		texture.scaleInto(scaledTexture);
+		scaledTexture.multiplyBlendColor(this.getColor());
 		return scaledTexture;
 	}
 	

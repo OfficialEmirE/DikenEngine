@@ -76,6 +76,19 @@ public class LuaInit {
 		initClasses().entrySet().forEach(e -> {
 			globals.set(e.getKey(), LuaCoerce.coerce(e.getValue()));
 		});
+		LuaTable udim2 = new LuaTable();
+		udim2.set("zero", LuaCoerce.coerce(UDim2.zero));
+		VarArgFunction createUDim2 = new VarArgFunction() {
+			@Override
+			public Varargs onInvoke(Varargs args) {
+				return LuaCoerce.coerce(new UDim2(args.arg(1).checkdouble(), args.arg(2).checkint(),
+						args.arg(3).checkdouble(), args.arg(4).checkint()));
+			}
+		};
+		udim2.set("new", createUDim2);
+		udim2.set("of", createUDim2);
+		globals.set("UDim2", udim2);
+
 		LuaTable tweenInfo = new LuaTable();
 		tweenInfo.set("new", new VarArgFunction() {
 			@Override

@@ -939,6 +939,13 @@ public abstract class Node implements Cloneable {
     protected void reloadNode() {}
     protected void dispose() {}
     
+    public Node copyNoNetId() {
+    	var copied = this.copy();
+    	copied.netId = UUID.randomUUID();
+    	
+    	return copied;
+    }
+    
     public Node copy() {
     	if (!isArchivable())
     		return null;

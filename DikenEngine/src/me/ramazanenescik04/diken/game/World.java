@@ -44,6 +44,7 @@ import me.ramazanenescik04.diken.resource.IResource;
 import me.ramazanenescik04.diken.resource.ResourceLocator;
 import me.ramazanenescik04.diken.scripting.Script;
 import me.ramazanenescik04.diken.tools.Pair;
+import me.ramazanenescik04.diken.tools.WebBridge;
 import me.ramazanenescik04.diken.gui.UniFont;
 import me.ramazanenescik04.diken.gui.hitbox.Hitbox;
 import me.ramazanenescik04.diken.log.ConsoleLog;
@@ -97,8 +98,12 @@ public class World implements Cloneable {
     }
     
     private void initServices(Game root) {
+    	if (this.camera == null) {
+    		this.camera = new Camera();
+    	}
+    	
     	var workspace = new Workspace();
-    	workspace.addChild(camera);
+    	addIfNotAvailable(workspace, camera);
     	addIfNotAvailable(root, workspace);
     	addIfNotAvailable(root, new PlayerService());
     	addIfNotAvailable(root, new Lighting());
@@ -109,7 +114,7 @@ public class World implements Cloneable {
     	addIfNotAvailable(root, new TweenService());
     }
     
-    private void addIfNotAvailable(Node node, Service service) {
+    private void addIfNotAvailable(Node node, Node service) {
     	if (node.findFirstChildOfClass(service.getClass()) != null) {
     		return;
     	}
@@ -594,6 +599,10 @@ public class World implements Cloneable {
 	
 	private IResource HttpLoadResource(EnumResource type, String url) {
 		try {
+			if (DikenEngine.isWeb()) {
+				return IOResource.loadResource(WebBridge.fetchStream(url), type);
+			}
+			
 			var httpClient = HttpClient.newHttpClient();
 			var httpRequestBuilder = HttpRequest.newBuilder(URI.create(url))
 					.GET()
@@ -617,8 +626,6 @@ public class World implements Cloneable {
     	} else
     		copyRoot = (Game) this.root.copy();
     	
-    	this.initServices(copyRoot);
-    		
     	copyRoot.sendReloadAllNodes(copyRoot);
     	World copyWorld = new World(new String(this.root.name), copyRoot);
 		copyWorld.resources = new LinkedHashMap<String, IResource>(this.resources);

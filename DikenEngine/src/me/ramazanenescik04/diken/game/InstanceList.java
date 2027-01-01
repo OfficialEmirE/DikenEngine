@@ -163,6 +163,7 @@ public final class InstanceList {
 		NODE_LIST.add(new ProgressBar(UDim2.defaultV, UDim2.defaultV));
 		NODE_LIST.add(new ScrollBar(UDim2.defaultV, UDim2.defaultV));
 		NODE_LIST.add(new RenderImage("empty", UDim2.defaultV, UDim2.defaultV));
+		NODE_LIST.add(new AnimatedRenderImage("empty", UDim2.defaultV, UDim2.defaultV));
 		NODE_LIST.add(new Text("Edit Me!", UDim2.defaultV));
 		NODE_LIST.add(new TextField("Edit Me!", UDim2.defaultV, UDim2.defaultV));
 		NODE_LIST.add(new TextLine(UDim2.defaultV, UDim2.defaultV));

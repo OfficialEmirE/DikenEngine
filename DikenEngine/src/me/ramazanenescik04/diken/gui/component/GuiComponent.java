@@ -135,6 +135,7 @@ public abstract class GuiComponent extends Node {
 
 	public void setPosition(UDim2 position) {
 		this.position = position;
+		invalidateSettings();
 	}
 	
 	public void setPosition(int x, int y) {
